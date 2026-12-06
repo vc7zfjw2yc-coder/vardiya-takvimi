@@ -22,7 +22,7 @@ jobs:
         run: |
           cd ios
           set -o pipefail
-          xcodebuild -version
+          echo "::notice::$(xcodebuild -version | tr "\n" " ")"
           xcodebuild -project VardiyaTakvimi.xcodeproj -target VardiyaTakvimi -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build 2>&1 | tee build.log | tail -20 \
             || { grep -E "error:" build.log | sort -u | head -15 | sed 's/^/::error::/'; exit 1; }

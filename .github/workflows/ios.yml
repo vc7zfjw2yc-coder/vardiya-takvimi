@@ -1,0 +1,28 @@
+name: iPhone IPA derle
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Projeyi hazırla
+        run: |
+          mkdir -p ios/www
+          cp index.html ios/www/
+          cd ios && xcodegen generate
+      - name: Derle (imzasız) ve IPA paketle
+        run: |
+          cd ios
+          xcodebuild -project VardiyaTakvimi.xcodeproj -target VardiyaTakvimi -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R VardiyaTakvimi.app Payload/
+          zip -qr "$GITHUB_WORKSPACE/VardiyaTakvimi.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VardiyaTakvimi-iPhone
+          path: VardiyaTakvimi.ipa

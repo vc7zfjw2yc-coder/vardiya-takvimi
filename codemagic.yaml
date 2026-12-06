@@ -1,0 +1,31 @@
+# Codemagic (ücretsiz Mac sunucusu) ile imzasız iPhone IPA derlemesi
+workflows:
+  ios-ipa:
+    name: Vardiya Takvimi iPhone IPA (imzasız)
+    instance_type: mac_mini_m2
+    max_build_duration: 30
+    environment:
+      xcode: latest
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: XcodeGen kur
+        script: brew install xcodegen
+      - name: Projeyi hazırla
+        script: |
+          mkdir -p ios/www
+          cp index.html ios/www/
+          cd ios && xcodegen generate
+      - name: Derle ve IPA paketle
+        script: |
+          cd ios
+          xcodebuild -project VardiyaTakvimi.xcodeproj -target VardiyaTakvimi -configuration Release -sdk iphoneos \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -20
+          mkdir -p "$CM_BUILD_DIR/out"
+          cd build/Release-iphoneos && rm -rf Payload && mkdir Payload && cp -R VardiyaTakvimi.app Payload/
+          zip -qr "$CM_BUILD_DIR/out/VardiyaTakvimi.ipa" Payload
+    artifacts:
+      - out/*.ipa

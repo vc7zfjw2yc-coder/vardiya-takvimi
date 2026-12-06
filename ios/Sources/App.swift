@@ -1,32 +1,93 @@
 import UIKit
 import WebKit
 import UserNotifications
+import SwiftUI
+#if canImport(AlarmKit)
+import AlarmKit
+#endif
 
 // Vardiya Takvimi (iPhone) — Design: Ali Kıyak
 // İnternetsiz çalışır; kayıtlar telefonda saklanır.
 
+#if canImport(AlarmKit)
+/// iOS 26+ gerçek alarm (sessiz modda da çalar)
+@available(iOS 26.0, *)
+enum GercekAlarm {
+    struct Bilgi: AlarmMetadata {}
+
+    static func izin() async -> Bool {
+        let m = AlarmManager.shared
+        switch m.authorizationState {
+        case .authorized: return true
+        case .denied: return false
+        default:
+            do { return try await m.requestAuthorization() == .authorized } catch { return false }
+        }
+    }
+
+    static func hepsiniSil() {
+        let m = AlarmManager.shared
+        if let mevcut = try? m.alarms { for a in mevcut { try? m.cancel(id: a.id) } }
+    }
+
+    static func kur(_ liste: [(Date, String)]) async -> Bool {
+        guard await izin() else { return false }
+        hepsiniSil()
+        let m = AlarmManager.shared
+        for (zaman, baslik) in liste.prefix(40) {
+            let dur = AlarmButton(text: "Durdur", textColor: .white, systemImageName: "stop.circle")
+            let uyari = AlarmPresentation.Alert(title: LocalizedStringResource(stringLiteral: baslik), stopButton: dur)
+            let ozellik = AlarmAttributes<Bilgi>(presentation: AlarmPresentation(alert: uyari), tintColor: .orange)
+            let ayar = AlarmManager.AlarmConfiguration<Bilgi>.alarm(schedule: .fixed(zaman), attributes: ozellik)
+            do { _ = try await m.schedule(id: UUID(), configuration: ayar) } catch { return false }
+        }
+        return true
+    }
+}
+#endif
+
 enum Alarm {
-    /// Mesai alarmlarını iPhone bildirimleri olarak kur (en fazla 60)
+    static func liste(_ json: String) -> [(Date, String, String)] {
+        guard let data = json.data(using: .utf8),
+              let dizi = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]] else { return [] }
+        let simdi = Date()
+        return dizi.compactMap { o in
+            guard let t = (o["t"] as? NSNumber)?.doubleValue else { return nil }
+            let z = Date(timeIntervalSince1970: t / 1000)
+            return z > simdi ? (z, o["title"] as? String ?? "Vardiya", o["body"] as? String ?? "") : nil
+        }
+    }
+
+    /// Önce gerçek alarm (iOS 26+), olmazsa bildirim
     static func kur(_ json: String) {
+        let l = liste(json)
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            Task {
+                if l.isEmpty { GercekAlarm.hepsiniSil(); bildirimleKur([]); return }
+                if await GercekAlarm.kur(l.map { ($0.0, $0.1) }) { bildirimleKur([]) } else { bildirimleKur(l) }
+            }
+            return
+        }
+        #endif
+        bildirimleKur(l)
+    }
+
+    static func bildirimleKur(_ l: [(Date, String, String)]) {
         let m = UNUserNotificationCenter.current()
         m.getPendingNotificationRequests { bekleyen in
             m.removePendingNotificationRequests(withIdentifiers: bekleyen.map { $0.identifier }.filter { $0.hasPrefix("alarm-") })
-            guard let data = json.data(using: .utf8),
-                  let dizi = (try? JSONSerialization.jsonObject(with: data)) as? [[String: Any]], !dizi.isEmpty else { return }
+            guard !l.isEmpty else { return }
             m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
                 guard ok else { return }
-                let simdi = Date()
-                for o in dizi.prefix(60) {
-                    guard let t = (o["t"] as? NSNumber)?.doubleValue else { continue }
-                    let zaman = Date(timeIntervalSince1970: t / 1000)
-                    if zaman <= simdi { continue }
+                for (zaman, baslik, metin) in l.prefix(60) {
                     let c = UNMutableNotificationContent()
-                    c.title = "⏰ " + (o["title"] as? String ?? "Vardiya")
-                    c.body = o["body"] as? String ?? ""
+                    c.title = "⏰ " + baslik
+                    c.body = metin
                     c.sound = .default
-                    if #available(iOS 15.0, *) { c.interruptionLevel = .timeSensitive }
+                    c.interruptionLevel = .timeSensitive
                     let comps = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: zaman)
-                    m.add(UNNotificationRequest(identifier: "alarm-\(Int(t))", content: c,
+                    m.add(UNNotificationRequest(identifier: "alarm-\(Int(zaman.timeIntervalSince1970))", content: c,
                                                 trigger: UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)))
                 }
             }
@@ -34,6 +95,23 @@ enum Alarm {
     }
 
     static func deneme() {
+        #if canImport(AlarmKit)
+        if #available(iOS 26.0, *) {
+            Task {
+                guard await GercekAlarm.izin() else { bildirimDeneme(); return }
+                let dur = AlarmButton(text: "Durdur", textColor: .white, systemImageName: "stop.circle")
+                let uyari = AlarmPresentation.Alert(title: "Deneme alarmı", stopButton: dur)
+                let ozellik = AlarmAttributes<GercekAlarm.Bilgi>(presentation: AlarmPresentation(alert: uyari), tintColor: .orange)
+                let ayar = AlarmManager.AlarmConfiguration<GercekAlarm.Bilgi>.alarm(schedule: .fixed(Date().addingTimeInterval(5)), attributes: ozellik)
+                if (try? await AlarmManager.shared.schedule(id: UUID(), configuration: ayar)) == nil { bildirimDeneme() }
+            }
+            return
+        }
+        #endif
+        bildirimDeneme()
+    }
+
+    static func bildirimDeneme() {
         let m = UNUserNotificationCenter.current()
         m.requestAuthorization(options: [.alert, .sound, .badge]) { ok, _ in
             guard ok else {

@@ -41,6 +41,7 @@ targets:
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UIRequiresFullScreen: true
         ITSAppUsesNonExemptEncryption: false
+        NSAlarmKitUsageDescription: Mesai başlamadan önce alarm çalmak için
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.alikiyak.vardiya

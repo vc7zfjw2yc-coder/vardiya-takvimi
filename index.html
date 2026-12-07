@@ -67,7 +67,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .brk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0 8px}.brk div{display:grid;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.brk small{font-size:13px;color:var(--mut)}.brk b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.brk span{font-size:12px;color:var(--mut)}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin:4px 0}.ck input{width:22px;min-height:22px;flex:none}
 .wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 14px}.wkr{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;color:var(--ink);font-size:16px;font-weight:600}.wkr select{border-left:8px solid var(--c)}
-.lvb{display:flex;width:100%;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;text-align:left;padding:10px 16px;margin-bottom:12px;border:0;border-left:8px solid #0e9f8a;background:color-mix(in srgb,#0e9f8a 14%,var(--card))}.lvb span:first-child{display:grid}.lvb small{font-size:14px;color:var(--mut)}.lvb b{font:700 30px/1.05 "Barlow Condensed",sans-serif;color:#0e9f8a}
+.lvb{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;min-height:44px;padding:6px 14px;margin-bottom:12px;border:0;border-left:6px solid #0e9f8a;background:color-mix(in srgb,#0e9f8a 12%,var(--card));font-size:15px}.lvb b{font-weight:700;color:#0e9f8a;font-size:17px}.lvb .mut{font-size:14px}
+.sum{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:8px 10px 2px;margin-bottom:10px}.sl{display:block;font-size:13px;font-weight:600;color:var(--mut);margin:0 0 6px 2px}.sum .chips{margin-bottom:6px;gap:5px}.sum .chip{font-size:13px;padding:2px 9px}
 .dlist{display:grid;gap:6px}
 .dr{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px 8px 0;min-height:60px;border:1px solid var(--line);border-left:8px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card))}
 .dr.td{outline:3px solid var(--ink);outline-offset:-1px}
@@ -184,15 +185,15 @@ function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(
   const lab=L?L.s:sh?sh.s:'–',tm=!L&&sh&&sh.a?sh.a.slice(0,2)+'–'+sh.b.slice(0,2):'';
   cells+=`<button class="c${L?' lv':''}${k===TODAY?' td':''}${S.over[k]?' ov':''}" data-k="${k}" style="--c:${esc(c)}" aria-label="${esc(nice(k)+', '+(L?L.n:sh?sh.n:''))}"><span class="n">${d}</span><b>${esc(lab)}</b><small>${esc(tm)}</small>${h?`<em>+${fmt(h)}s</em>`:''}</button>`;
   rows+=`<button class="dr${k===TODAY?' td':''}" data-k="${k}" style="--c:${esc(c)}"><span class="dd"><b>${d}</b><small>${GUN[wd(k)]}</small></span><span class="di"><b>${esc(L?L.n:sh?sh.n:'Tanımsız')}</b><small>${esc(L?(sh?'Vardiya: '+sh.n:''):hrs(sh))}${S.da[k]&&S.da[k]!=='off'?' · Alarm '+esc(S.da[k]):''}${k===TODAY?' · Bugün':''}</small></span>${h?`<em>+${fmt(h)} sa mesai</em>`:''}</button>`}
- const chips=S.shifts.filter(s=>cnt[s.id]).map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i>${esc(s.n)} ${cnt[s.id]}</span>`).join('')+
-  Object.keys(lvc).map(t=>`<span class="chip" style="--c:${LV[t].c}"><i class="dot"></i>${LV[t].n} ${lvc[t]}</span>`).join('')+
-  `<span class="chip">Fazla mesai <b>${fmt(ot)} sa</b></span>`;
+ const chips=S.shifts.filter(s=>cnt[s.id]).map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i>${esc(s.id==='F'?'Fazla mesai günü':s.n)} <b>${cnt[s.id]} gün</b></span>`).join('')+
+  Object.keys(lvc).map(t=>`<span class="chip" style="--c:${LV[t].c}"><i class="dot"></i>${LV[t].n} <b>${lvc[t]} gün</b></span>`).join('')+
+  (ot?`<span class="chip" style="--c:#d63a3a"><i class="dot"></i>Fazla mesai saati <b>${fmt(ot)} sa</b></span>`:'');
  const lg=S.shifts.map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i><b>${esc(s.s)}</b> = ${esc(s.n)}${s.a?' '+esc(s.a+'–'+s.b):''}</span>`).join('')+Object.values(LV).map(L=>`<span class="chip" style="--c:${L.c}"><i class="dot"></i><b>${L.s}</b> = ${L.n}</span>`).join('');
  const lst=S.lview!=='grid';
  $('#v-cal').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
+ <div class="sum"><span class="sl">${AY[m]} özeti</span><div class="chips">${chips}</div></div>
+ ${(()=>{const u=usedShow(y),l=leftAt(y);return `<button class="lvb" data-go="lv"><span>Yıllık izin: <b>${l===null?'—':l+' gün'}</b> kaldı</span><span class="mut">Kullanılan ${u} gün ›</span></button>`})()}
  <div class="seg" role="group" aria-label="Görünüm"><button data-lview="list" aria-pressed="${lst}">Gün gün liste</button><button data-lview="grid" aria-pressed="${!lst}">Takvim tablosu</button></div>
- ${(()=>{const u=usedShow(y),l=leftAt(y);return `<button class="lvb" data-go="lv"><span><small>Kalan yıllık izin (${y})</small><b>${l===null?'—':l+' gün'}</b></span><span class="mut">Hak ediş ${S.hak} gün/yıl · Kullanılan ${u} gün ›</span></button>`})()}
- <h3 class="sub">Bu ay özeti</h3><div class="chips">${chips}</div>
  ${lst?`<div class="dlist">${rows}</div>`:`<div class="grid">${GUN.map(g=>`<span class="wd">${g}</span>`).join('')}${cells}</div><h3 class="sub">Renklerin anlamı</h3><div class="chips">${lg}</div>`}
  <p class="mut legend">Bir güne dokun: vardiyasını değiştir, fazla mesai ya da izin ekle.${lst?'':' Sağ üstteki siyah kutu o günkü fazla mesai saatidir.'}</p>`;
  if(lst&&!scrolled){scrolled=true;const t=document.querySelector('.dr.td');if(t)t.scrollIntoView({block:'center'})}}

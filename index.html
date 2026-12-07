@@ -35,10 +35,10 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 <style>
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(32px,6vw,46px)}
-.today{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin:14px 0}
-.tc{border-radius:16px;padding:14px 16px;color:#fff;background:var(--c);display:grid;gap:2px}
-.tc small{opacity:.85;font-size:14px}.tc b{font:700 clamp(26px,5vw,36px)/1 "Barlow Condensed",sans-serif}
-.tc span{font-size:15px;white-space:nowrap}
+.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
+.tc{border-radius:12px;padding:7px 12px;color:#fff;background:var(--c);display:grid;gap:0;align-content:center}
+.tc small{opacity:.85;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc b{font:700 19px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tc span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
 .tabs button{flex:1 1 auto;font-weight:600;padding:0 8px}.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 </style>

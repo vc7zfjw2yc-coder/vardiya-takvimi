@@ -44,6 +44,12 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
 <header class="top"><h1>Vardiya Takvimi</h1><div class="row" style="align-items:center"><span class="mut" id="sync">Bu cihazda kayıtlı</span><button id="bgb">Arka plan</button></div></header>
 <section class="today" id="today"></section>
+<style>
+#mola{margin:0 0 10px}.mb{width:100%;min-height:44px;font-weight:600;border-left:6px solid #7c4dbd}
+.mr{display:flex;align-items:center;gap:8px;flex-wrap:wrap;border-radius:12px;padding:6px 8px 6px 14px;background:#7c4dbd;color:#fff}.mr span{flex:1 1 160px;font-size:15px}.mr b{font:700 26px/1 "Barlow Condensed",sans-serif;font-variant-numeric:tabular-nums}.mr button{min-height:40px;background:rgb(255 255 255/.18);color:#fff;border-color:rgb(255 255 255/.35);font-weight:600}
+.md{display:block;margin-top:6px;font-weight:700;color:#7c4dbd}
+</style>
+<section id="mola" aria-live="polite"></section>
 <nav class="tabs" role="tablist">
 <button data-t="cal" aria-selected="true">Takvim</button><button data-t="ot" aria-selected="false">Fazla Mesai</button><button data-t="lv" aria-selected="false">İzin</button><button data-t="set" aria-selected="false">Ayarlar</button>
 </nav>
@@ -133,7 +139,7 @@ const THEMES={auto:{n:'Telefona göre'},acik:{n:'Açık',v:['#f6f6f3','#ffffff',
 const VARS=['--bg','--card','--ink','--mut','--line','--acc','--accInk'];
 function applyBg(){const r=document.documentElement.style,t=THEMES[S.bg];if(!t||!t.v){VARS.forEach(v=>r.removeProperty(v));r.colorScheme='';return}VARS.forEach((v,i)=>r.setProperty(v,t.v[i]));r.colorScheme=t.d?'dark':'light'}
 const fresh=()=>({shifts:[{id:'S',n:'Sabah',s:'Sabah',a:'08:00',b:'16:00',c:'#e09a0c'},{id:'A',n:'Akşam',s:'Akşam',a:'16:00',b:'00:00',c:'#e0582f'},{id:'G',n:'Gece',s:'Gece',a:'00:00',b:'08:00',c:'#3a4fb8'},{id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'}],
- pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'auto',mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},alarm2:{on:false,time:'17:59',label:'2. alarm'},da:{},wage:0,m1:1.5,m2:2,u:0});
+ pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'auto',mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},alarm2:{on:false,time:'17:59',label:'2. alarm'},da:{},mola:null,molaMin:30,wage:0,m1:1.5,m2:2,u:0});
 const norm=o=>{const f=fresh();o=o&&typeof o==='object'?o:{};for(const k in f)if(o[k]===undefined||typeof o[k]!==typeof f[k]||Array.isArray(f[k])!==Array.isArray(o[k]))o[k]=f[k];if(!o.shifts.find(x=>x&&x.id==='B'))o.shifts.push({id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'});if(!o.shifts.find(x=>x&&x.id==='F'))o.shifts.push({id:'F',n:'Fazla mesai',s:'FM',a:'08:00',b:'16:00',c:'#d63a3a'});if(!THEMES[o.bg])o.bg='auto';for(const x of o.shifts){if(x.id==='F'&&x.s==='Fazla')x.s='FM';if(x.id==='B'&&x.s==='Tatil')x.s='HT'}const B=o.shifts.find(x=>x.id==='B');if(B&&B.n==='Boş gün'){B.n='Hafta tatili';B.s='HT';B.c='#2f9e57'}for(const x of o.shifts){if(x.s==='S'&&x.id==='S')x.s='Sabah';if(x.s==='A'&&x.id==='A')x.s='Akşam';if(x.s==='G'&&x.id==='G')x.s='Gece';if(x.s==='—')x.s='HT'}return o};
 let S;try{S=norm(JSON.parse(localStorage.getItem(LK)))}catch(e){S=fresh()}
 let view=new Date();view.setDate(1);let tab='cal';
@@ -160,6 +166,7 @@ const hm=t=>String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padS
 function autoAlarm(k){const A=S.alarm||{};if(!A.on||S.lv[k])return null;const id=shiftOf(k),sh=SH(id);if(!sh||!sh.a||id==='B')return null;const d=pk(k),[h,m]=sh.a.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,(m||0)-(+A.min||15))}
 const isWork=k=>{if(S.lv[k])return false;const id=shiftOf(k),sh=SH(id);return !!(sh&&sh.a&&id!=='B')};
 function alarmList(){const out=[];const A=S.alarm||{},A2=S.alarm2||{};const mn=+A.min||15,now=Date.now(),b=new Date();b.setHours(0,0,0,0);
+ if(S.mola&&S.mola.end>now+5000)out.push({t:S.mola.end,title:'Mola bitti',body:(S.mola.min||S.molaMin)+' dakikalık mola sona erdi'});
  const at=(d,hhmm)=>{const[h,m]=hhmm.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m||0).getTime()};
  for(let i=0;i<=35&&out.length<70;i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),k=key(d),da=S.da[k];if(da==='off')continue;
   const sh0=SH(shiftOf(k)),info=sh0&&sh0.a&&!S.lv[k]?' · '+sh0.a+(sh0.b?'–'+sh0.b:''):'';
@@ -297,6 +304,7 @@ function renderSet(){
  <div class="card"><h2 style="font-size:28px">Alarm</h2><p class="mut" style="margin:4px 0 8px">Mesai başlamadan önce telefonun alarm çalar. İzinli ve hafta tatili günlerinde çalmaz.</p>
  <label class="ck"><input type="checkbox" id="alon" ${S.alarm.on?'checked':''}> Mesaiden önce alarm çalsın</label>
  <div class="row" style="margin-top:8px"><label style="flex:1 1 180px">Kaç dakika önce<select id="almin">${[5,10,15,20,30,45,60,90,120].map(m=>`<option value="${m}"${+S.alarm.min===m?' selected':''}>${m<60?m+' dakika':(m/60)+' saat'} önce</option>`).join('')}</select></label>
+ <label style="display:block;margin-top:10px">Mola süresi<select id="mlm">${[10,15,20,30,45,60].map(m=>`<option value="${m}"${+S.molaMin===m?' selected':''}>${m} dakika</option>`).join('')}</select></label>
  <div class="a2"><label class="ck"><input type="checkbox" id="a2on" ${S.alarm2.on?'checked':''}> 2. alarm: çalışma günlerinde her gün aynı saatte çalsın</label>
  <div class="row" style="margin-top:6px"><label style="flex:1 1 130px">2. alarm saati<input type="time" id="a2t" value="${esc(S.alarm2.time||'17:59')}"></label><label style="flex:2 1 180px">2. alarmın adı<input id="a2l" maxlength="30" value="${esc(S.alarm2.label||'')}" placeholder="Örn. Mesai bitiyor"></label></div></div>
  <button id="altest" style="flex:1 1 140px" ${NATIVE?'':'disabled'}>Alarmı dene</button></div>
@@ -317,6 +325,7 @@ function renderSet(){
  $('#addsh').onclick=()=>{let id;do id='X'+Math.random().toString(36).slice(2,6);while(SH(id));S.shifts.push({id,n:'Yeni vardiya',s:'Yeni',a:'09:00',b:'18:00',c:'#2d8bd6'});save()};
  V.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{S.bg=b.dataset.bg;save()});
  $('#alon').onchange=e=>{S.alarm={...S.alarm,on:e.target.checked};save()};
+ $('#mlm').onchange=e=>{S.molaMin=+e.target.value||30;save()};
  $('#a2on').onchange=e=>{S.alarm2={...S.alarm2,on:e.target.checked};save()};
  $('#a2t').onchange=e=>{if(e.target.value){S.alarm2={...S.alarm2,time:e.target.value};save()}};
  $('#a2l').onchange=e=>{S.alarm2={...S.alarm2,label:e.target.value.trim()||'2. alarm'};save()};
@@ -336,7 +345,15 @@ function renderSet(){
  $('#rs').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.shifts))throw 0;S=norm(o);save();$('#bm').textContent='Yedek yüklendi.'}catch(e){$('#bm').textContent='Bu metin geçerli bir yedek değil.'}};
  $('#rz').onclick=()=>{if(!confirmReset){confirmReset=true;renderSet();return}confirmReset=false;S=fresh();save()}}
 
-function render(){applyBg();renderToday();({cal:renderCal,ot:renderOt,lv:renderLv,set:renderSet})[tab]()}
+let molaDone=false;
+const fmtR=ms=>{const t=Math.max(0,Math.ceil(ms/1000));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function beep(){try{const C=window.AudioContext||window.webkitAudioContext;if(!C)return;const a=new C();[0,.5,1,1.5,2].forEach(o=>{const g=a.createGain(),n=a.createOscillator();n.frequency.value=880;g.gain.setValueAtTime(.0001,a.currentTime+o);g.gain.exponentialRampToValueAtTime(.4,a.currentTime+o+.03);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+o+.35);n.connect(g).connect(a.destination);n.start(a.currentTime+o);n.stop(a.currentTime+o+.4)})}catch(e){}}
+function renderMola(){const el=$('#mola'),m=S.mola&&S.mola.end>Date.now()?S.mola:null;
+ el.innerHTML=m?`<div class="mr"><span>Mola: <b id="mrem">${fmtR(m.end-Date.now())}</b> kaldı · bitiş ${hm(new Date(m.end))}</span><button data-mo="p5">+5 dk</button><button data-mo="end">Bitir</button></div>`:`<button class="mb" data-mo="start">Mola başlat · ${S.molaMin} dakika</button>${molaDone?'<span class="md">Mola bitti.</span>':''}`}
+$('#mola').addEventListener('click',e=>{const b=e.target.closest('[data-mo]');if(!b)return;const a=b.dataset.mo;molaDone=false;
+ if(a==='start')S.mola={end:Date.now()+S.molaMin*60000,min:S.molaMin};else if(a==='p5'&&S.mola)S.mola={...S.mola,end:S.mola.end+300000,min:(S.mola.min||S.molaMin)+5};else S.mola=null;save()});
+setInterval(()=>{if(!S.mola||!S.mola.end)return;const r=S.mola.end-Date.now();if(r<=0){S.mola=null;molaDone=true;beep();save()}else{const e=$('#mrem');if(e)e.textContent=fmtR(r)}},1000);
+function render(){applyBg();renderToday();renderMola();({cal:renderCal,ot:renderOt,lv:renderLv,set:renderSet})[tab]()}
 $('#bgb').onclick=()=>{const ks=Object.keys(THEMES);S.bg=ks[(ks.indexOf(S.bg)+1)%ks.length];save();$('#sync').textContent='Arka plan: '+THEMES[S.bg].n};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;
  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['cal','ot','lv','set'].forEach(t=>$('#v-'+t).hidden=t!==tab);render()};

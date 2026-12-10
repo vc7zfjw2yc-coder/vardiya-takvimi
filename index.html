@@ -64,6 +64,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .c small{font-size:11px;color:var(--mut);white-space:nowrap}.c.lv small{color:#fff}
 .seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;font-weight:600}.seg button[aria-pressed=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 .sub{font-size:18px;margin:6px 0 8px}
+.a2{border-top:1px solid var(--line);margin-top:12px;padding-top:10px;width:100%}
 .brk{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0 8px}.brk div{display:grid;border:1px solid var(--line);border-radius:12px;padding:8px 12px}.brk small{font-size:13px;color:var(--mut)}.brk b{font:700 24px/1.1 "Barlow Condensed",sans-serif}.brk span{font-size:12px;color:var(--mut)}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin:4px 0}.ck input{width:22px;min-height:22px;flex:none}
 .wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 14px}.wkr{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;color:var(--ink);font-size:16px;font-weight:600}.wkr select{border-left:8px solid var(--c)}
@@ -132,7 +133,7 @@ const THEMES={auto:{n:'Telefona göre'},acik:{n:'Açık',v:['#f6f6f3','#ffffff',
 const VARS=['--bg','--card','--ink','--mut','--line','--acc','--accInk'];
 function applyBg(){const r=document.documentElement.style,t=THEMES[S.bg];if(!t||!t.v){VARS.forEach(v=>r.removeProperty(v));r.colorScheme='';return}VARS.forEach((v,i)=>r.setProperty(v,t.v[i]));r.colorScheme=t.d?'dark':'light'}
 const fresh=()=>({shifts:[{id:'S',n:'Sabah',s:'Sabah',a:'08:00',b:'16:00',c:'#e09a0c'},{id:'A',n:'Akşam',s:'Akşam',a:'16:00',b:'00:00',c:'#e0582f'},{id:'G',n:'Gece',s:'Gece',a:'00:00',b:'08:00',c:'#3a4fb8'},{id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'}],
- pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'auto',mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},da:{},wage:0,m1:1.5,m2:2,u:0});
+ pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'auto',mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},alarm2:{on:false,time:'17:59',label:'2. alarm'},da:{},wage:0,m1:1.5,m2:2,u:0});
 const norm=o=>{const f=fresh();o=o&&typeof o==='object'?o:{};for(const k in f)if(o[k]===undefined||typeof o[k]!==typeof f[k]||Array.isArray(f[k])!==Array.isArray(o[k]))o[k]=f[k];if(!o.shifts.find(x=>x&&x.id==='B'))o.shifts.push({id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'});if(!o.shifts.find(x=>x&&x.id==='F'))o.shifts.push({id:'F',n:'Fazla mesai',s:'FM',a:'08:00',b:'16:00',c:'#d63a3a'});if(!THEMES[o.bg])o.bg='auto';for(const x of o.shifts){if(x.id==='F'&&x.s==='Fazla')x.s='FM';if(x.id==='B'&&x.s==='Tatil')x.s='HT'}const B=o.shifts.find(x=>x.id==='B');if(B&&B.n==='Boş gün'){B.n='Hafta tatili';B.s='HT';B.c='#2f9e57'}for(const x of o.shifts){if(x.s==='S'&&x.id==='S')x.s='Sabah';if(x.s==='A'&&x.id==='A')x.s='Akşam';if(x.s==='G'&&x.id==='G')x.s='Gece';if(x.s==='—')x.s='HT'}return o};
 let S;try{S=norm(JSON.parse(localStorage.getItem(LK)))}catch(e){S=fresh()}
 let view=new Date();view.setDate(1);let tab='cal';
@@ -157,11 +158,15 @@ async function flush(){if(!ref)return;if(busy){again=true;return}busy=true;try{a
 const NATIVE=!!(window.VardiyaAndroid||(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.vardiya));
 const hm=t=>String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
 function autoAlarm(k){const A=S.alarm||{};if(!A.on||S.lv[k])return null;const id=shiftOf(k),sh=SH(id);if(!sh||!sh.a||id==='B')return null;const d=pk(k),[h,m]=sh.a.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,(m||0)-(+A.min||15))}
-function alarmList(){const out=[];const A=S.alarm||{};const mn=+A.min||15,now=Date.now(),b=new Date();b.setHours(0,0,0,0);
+const isWork=k=>{if(S.lv[k])return false;const id=shiftOf(k),sh=SH(id);return !!(sh&&sh.a&&id!=='B')};
+function alarmList(){const out=[];const A=S.alarm||{},A2=S.alarm2||{};const mn=+A.min||15,now=Date.now(),b=new Date();b.setHours(0,0,0,0);
+ const at=(d,hhmm)=>{const[h,m]=hhmm.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m||0).getTime()};
  for(let i=0;i<=31&&out.length<55;i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),k=key(d),da=S.da[k];if(da==='off')continue;
-  if(da&&/^\d\d:\d\d$/.test(da)){const[h,m]=da.split(':').map(Number),t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m).getTime(),sh0=SH(shiftOf(k));if(t>now+5000)out.push({t,title:'Alarm '+da+(sh0&&!S.lv[k]?' · '+sh0.n:''),body:nice(k)+(sh0&&sh0.a&&!S.lv[k]?' · '+sh0.a+(sh0.b?'–'+sh0.b:''):'')});continue}
-  if(!A.on||S.lv[k])continue;const id=shiftOf(k),sh=SH(id);if(!sh||!sh.a||id==='B')continue;
-  const[h,m]=sh.a.split(':').map(Number);const t=new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m||0).getTime()-mn*60000;if(t>now+5000)out.push({t,title:sh.n+' '+mn+' dk sonra başlıyor',body:nice(k)+' · '+sh.a+(sh.b?'–'+sh.b:'')})}return out}
+  const sh0=SH(shiftOf(k)),info=sh0&&sh0.a&&!S.lv[k]?' · '+sh0.a+(sh0.b?'–'+sh0.b:''):'';
+  if(da&&/^\d\d:\d\d$/.test(da)){const t=at(d,da);if(t>now+5000)out.push({t,title:'Alarm '+da+(sh0&&!S.lv[k]?' · '+sh0.n:''),body:nice(k)+info})}
+  else if(A.on&&isWork(k)){const t=at(d,sh0.a)-mn*60000;if(t>now+5000)out.push({t,title:sh0.n+' '+mn+' dk sonra başlıyor',body:nice(k)+info})}
+  if(A2.on&&/^\d\d:\d\d$/.test(A2.time||'')&&isWork(k)){const t=at(d,A2.time);if(t>now+5000)out.push({t,title:(A2.label||'2. alarm')+' · '+A2.time,body:nice(k)+info})}}
+ return out.sort((x,y)=>x.t-y.t)}
 function sendAlarms(){const j=JSON.stringify(alarmList());try{if(window.VardiyaAndroid&&VardiyaAndroid.alarms)VardiyaAndroid.alarms(j);else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'alarms',data:j})}catch(e){}}
 function testAlarm(){try{if(window.VardiyaAndroid&&VardiyaAndroid.test)VardiyaAndroid.test();else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'test'})}catch(e){}}
 function save(){S.u=Date.now();setTimeout(sendAlarms,0);try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(flush,700);render()}
@@ -209,7 +214,7 @@ function renderSheet(){const k=open;if(!k){$('#sheet').innerHTML='';return}
  <div><h4>Vardiya ${p&&SH(p)?'(plana göre: '+esc(SH(p).n)+')':''}</h4><div class="opts">${S.shifts.map(s=>`<button data-sh="${esc(s.id)}" style="--c:${esc(s.c)}" aria-pressed="${cur===s.id}">${esc(s.n)}</button>`).join('')}${S.over[k]?'<button data-sh="" style="--c:var(--line)">Plana dön</button>':''}</div></div>
  ${(()=>{const da=S.da[k],au=autoAlarm(k),cu=da&&da!=='off'?da:'';return `<div><h4>Alarm</h4><div class="opts"><button data-da="" style="--c:#d97706" aria-pressed="${!da}">Otomatik ${au?'('+hm(au)+')':'(çalmaz)'}</button><button data-da="off" style="--c:#8c929b" aria-pressed="${da==='off'}">Bu gün kapalı</button></div>
  <div class="row" style="margin-top:8px"><label style="flex:1 1 150px">Bu gün için alarm saati<input type="time" id="dat" value="${esc(cu)}"></label><button id="dak" class="pri" style="flex:1 1 130px">Alarmı kur</button></div>
- <p class="mut" style="margin:6px 0 0">${da==='off'?'Bu gün alarm çalmayacak.':cu?'Bu gün '+esc(cu)+' saatinde alarm çalacak.':au?'Bu gün '+hm(au)+' saatinde otomatik alarm çalacak.':(S.alarm.on?'Bu gün otomatik alarm yok; istersen saat seçip kur.':'Otomatik alarm Ayarlar’da kapalı; bu güne saat seçip kurabilirsin.')}${NATIVE?'':' Alarm, telefona kurulan uygulamada çalar.'}</p></div>`})()}
+ <p class="mut" style="margin:6px 0 0">${da==='off'?'Bu gün alarm çalmayacak.':cu?'Bu gün '+esc(cu)+' saatinde alarm çalacak.':au?'Bu gün '+hm(au)+' saatinde otomatik alarm çalacak.':(S.alarm.on?'Bu gün otomatik alarm yok; istersen saat seçip kur.':'Otomatik alarm Ayarlar’da kapalı; bu güne saat seçip kurabilirsin.')}${da!=='off'&&S.alarm2.on&&isWork(k)?' '+esc(S.alarm2.label||'2. alarm')+': '+esc(S.alarm2.time)+'.':''}${NATIVE?'':' Alarm, telefona kurulan uygulamada çalar.'}</p></div>`})()}
  <div><h4>İzin</h4><div class="opts"><button data-lv="" style="--c:#8c929b" aria-pressed="${!S.lv[k]}">Yok</button>${Object.entries(LV).map(([t,L])=>`<button data-lv="${t}" style="--c:${L.c}" aria-pressed="${S.lv[k]===t}">${L.n}</button>`).join('')}</div></div>
  <div><h4>Fazla mesai (saat ekle)</h4>${list.length?`<ul class="list">${list.map((e,i)=>`<li><div><b>${fmt(+e.h)} saat · ${e.t==='t'?'Tatil (×'+fmt(S.m2)+')':'Normal (×'+fmt(S.m1)+')'}</b>${e.n?`<span class="mut">${esc(e.n)}</span>`:''}</div><button class="x" data-del="${i}" aria-label="Sil">×</button></li>`).join('')}</ul>`:'<p class="mut" style="margin:0">Bu gün için kayıt yok.</p>'}
  <form id="otf" class="row" style="margin-top:8px"><label style="flex:1 1 90px">Saat<input id="oh" type="number" min="0.25" step="0.25" inputmode="decimal" required value="2"></label>
@@ -292,9 +297,11 @@ function renderSet(){
  <div class="card"><h2 style="font-size:28px">Alarm</h2><p class="mut" style="margin:4px 0 8px">Mesai başlamadan önce telefonun alarm çalar. İzinli ve hafta tatili günlerinde çalmaz.</p>
  <label class="ck"><input type="checkbox" id="alon" ${S.alarm.on?'checked':''}> Mesaiden önce alarm çalsın</label>
  <div class="row" style="margin-top:8px"><label style="flex:1 1 180px">Kaç dakika önce<select id="almin">${[5,10,15,20,30,45,60,90,120].map(m=>`<option value="${m}"${+S.alarm.min===m?' selected':''}>${m<60?m+' dakika':(m/60)+' saat'} önce</option>`).join('')}</select></label>
+ <div class="a2"><label class="ck"><input type="checkbox" id="a2on" ${S.alarm2.on?'checked':''}> 2. alarm: çalışma günlerinde her gün aynı saatte çalsın</label>
+ <div class="row" style="margin-top:6px"><label style="flex:1 1 130px">2. alarm saati<input type="time" id="a2t" value="${esc(S.alarm2.time||'17:59')}"></label><label style="flex:2 1 180px">2. alarmın adı<input id="a2l" maxlength="30" value="${esc(S.alarm2.label||'')}" placeholder="Örn. Mesai bitiyor"></label></div></div>
  <button id="altest" style="flex:1 1 140px" ${NATIVE?'':'disabled'}>Alarmı dene</button></div>
  <p style="margin:8px 0 0;font-weight:600">${(()=>{const a=alarmList()[0];if(!S.alarm.on)return 'Alarm kapalı.';if(!a)return 'Önümüzdeki günlerde çalışma saati olan gün yok.';const d=new Date(a.t);return 'Sonraki alarm: '+esc(nice(key(d)))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' ('+esc(a.title)+')'})()}</p>
- <p class="mut" style="margin:4px 0 0">${NATIVE?'Alarmlar 1 ay ileriye kurulur; uygulamayı ayda bir açman yeterli.':'Alarm yalnızca telefona kurulan uygulamada (APK / IPA) çalar; bu web sayfası kapalıyken alarm çalamaz.'}</p></div>
+ <p class="mut" style="margin:4px 0 0">${NATIVE?'Alarmlar birkaç hafta ileriye kurulur; uygulamayı 2 haftada bir açman yeterli.':'Alarm yalnızca telefona kurulan uygulamada (APK / IPA) çalar; bu web sayfası kapalıyken alarm çalamaz.'}</p></div>
  <div class="card"><h2 style="font-size:28px;margin-bottom:10px">Ücret ve izin</h2><div class="row">
  <label style="flex:1 1 140px">Saatlik brüt ücret (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="wg" value="${S.wage||''}" placeholder="0"></label>
  <label style="flex:1 1 110px">Normal mesai çarpanı<input type="number" min="1" step="0.05" id="m1" value="${S.m1}"></label>
@@ -310,6 +317,9 @@ function renderSet(){
  $('#addsh').onclick=()=>{let id;do id='X'+Math.random().toString(36).slice(2,6);while(SH(id));S.shifts.push({id,n:'Yeni vardiya',s:'Yeni',a:'09:00',b:'18:00',c:'#2d8bd6'});save()};
  V.querySelectorAll('[data-bg]').forEach(b=>b.onclick=()=>{S.bg=b.dataset.bg;save()});
  $('#alon').onchange=e=>{S.alarm={...S.alarm,on:e.target.checked};save()};
+ $('#a2on').onchange=e=>{S.alarm2={...S.alarm2,on:e.target.checked};save()};
+ $('#a2t').onchange=e=>{if(e.target.value){S.alarm2={...S.alarm2,time:e.target.value};save()}};
+ $('#a2l').onchange=e=>{S.alarm2={...S.alarm2,label:e.target.value.trim()||'2. alarm'};save()};
  $('#almin').onchange=e=>{S.alarm={...S.alarm,min:+e.target.value};save()};
  $('#altest').onclick=testAlarm;
  V.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{S.mode=b.dataset.mode;save()});

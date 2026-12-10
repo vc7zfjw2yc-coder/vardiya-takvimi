@@ -161,7 +161,7 @@ function autoAlarm(k){const A=S.alarm||{};if(!A.on||S.lv[k])return null;const id
 const isWork=k=>{if(S.lv[k])return false;const id=shiftOf(k),sh=SH(id);return !!(sh&&sh.a&&id!=='B')};
 function alarmList(){const out=[];const A=S.alarm||{},A2=S.alarm2||{};const mn=+A.min||15,now=Date.now(),b=new Date();b.setHours(0,0,0,0);
  const at=(d,hhmm)=>{const[h,m]=hhmm.split(':').map(Number);return new Date(d.getFullYear(),d.getMonth(),d.getDate(),h,m||0).getTime()};
- for(let i=0;i<=31&&out.length<55;i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),k=key(d),da=S.da[k];if(da==='off')continue;
+ for(let i=0;i<=35&&out.length<70;i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),k=key(d),da=S.da[k];if(da==='off')continue;
   const sh0=SH(shiftOf(k)),info=sh0&&sh0.a&&!S.lv[k]?' · '+sh0.a+(sh0.b?'–'+sh0.b:''):'';
   if(da&&/^\d\d:\d\d$/.test(da)){const t=at(d,da);if(t>now+5000)out.push({t,title:'Alarm '+da+(sh0&&!S.lv[k]?' · '+sh0.n:''),body:nice(k)+info})}
   else if(A.on&&isWork(k)){const t=at(d,sh0.a)-mn*60000;if(t>now+5000)out.push({t,title:sh0.n+' '+mn+' dk sonra başlıyor',body:nice(k)+info})}
@@ -301,7 +301,7 @@ function renderSet(){
  <div class="row" style="margin-top:6px"><label style="flex:1 1 130px">2. alarm saati<input type="time" id="a2t" value="${esc(S.alarm2.time||'17:59')}"></label><label style="flex:2 1 180px">2. alarmın adı<input id="a2l" maxlength="30" value="${esc(S.alarm2.label||'')}" placeholder="Örn. Mesai bitiyor"></label></div></div>
  <button id="altest" style="flex:1 1 140px" ${NATIVE?'':'disabled'}>Alarmı dene</button></div>
  <p style="margin:8px 0 0;font-weight:600">${(()=>{const a=alarmList()[0];if(!S.alarm.on)return 'Alarm kapalı.';if(!a)return 'Önümüzdeki günlerde çalışma saati olan gün yok.';const d=new Date(a.t);return 'Sonraki alarm: '+esc(nice(key(d)))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' ('+esc(a.title)+')'})()}</p>
- <p class="mut" style="margin:4px 0 0">${NATIVE?'Alarmlar birkaç hafta ileriye kurulur; uygulamayı 2 haftada bir açman yeterli.':'Alarm yalnızca telefona kurulan uygulamada (APK / IPA) çalar; bu web sayfası kapalıyken alarm çalamaz.'}</p></div>
+ <p class="mut" style="margin:4px 0 0">${NATIVE?'Alarmlar 1 ay ileriye kurulur; uygulamayı ayda bir açman yeterli.':'Alarm yalnızca telefona kurulan uygulamada (APK / IPA) çalar; bu web sayfası kapalıyken alarm çalamaz.'}</p></div>
  <div class="card"><h2 style="font-size:28px;margin-bottom:10px">Ücret ve izin</h2><div class="row">
  <label style="flex:1 1 140px">Saatlik brüt ücret (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="wg" value="${S.wage||''}" placeholder="0"></label>
  <label style="flex:1 1 110px">Normal mesai çarpanı<input type="number" min="1" step="0.05" id="m1" value="${S.m1}"></label>

@@ -71,7 +71,7 @@ object Alarmlar {
         val simdi = System.currentTimeMillis()
         var n = 0
         for (i in 0 until dizi.length()) {
-            if (n >= 60) break
+            if (n >= 80) break
             val o = dizi.optJSONObject(i) ?: continue
             val t = o.optLong("t", 0L)
             if (t <= simdi + 3000) continue

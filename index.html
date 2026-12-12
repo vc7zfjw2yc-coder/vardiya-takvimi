@@ -176,7 +176,11 @@ function alarmList(){const out=[];const A=S.alarm||{},A2=S.alarm2||{};const mn=+
   else if(A.on&&isWork(k)){const t=at(d,sh0.a)-mn*60000;if(t>now+5000)out.push({t,title:sh0.n+' '+mn+' dk sonra başlıyor',body:nice(k)+info})}
   if(A2.on&&/^\d\d:\d\d$/.test(A2.time||'')&&isWork(k)){const t=at(d,A2.time);if(t>now+5000)out.push({t,title:(A2.label||'2. alarm')+' · '+A2.time,body:nice(k)+info})}}
  return out.sort((x,y)=>x.t-y.t)}
-function sendAlarms(){const j=JSON.stringify(alarmList());try{if(window.VardiyaAndroid&&VardiyaAndroid.alarms)VardiyaAndroid.alarms(j);else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'alarms',data:j})}catch(e){}}
+// Fazla mesai hatırlatması: 3 gün önce saat 10:00 (iPhone bildirimi → saat)
+function otRemind(){const out=[],now=Date.now();for(const k in S.ot){const L=S.ot[k]||[];if(!L.length)continue;const[y,m,d]=k.split('-').map(Number),t=new Date(y,m-1,d-3,10,0).getTime();if(t<=now+5000)continue;
+ const h=L.reduce((a,e)=>a+(+e.h||0),0),nt=L.map(e=>e.n).filter(Boolean).join(', ');out.push({t,title:'Fazla mesai 3 gün sonra',body:nice(k)+' · '+fmt(h)+' saat'+(nt?' · '+nt:'')})}
+ return out.sort((a,b)=>a.t-b.t).slice(0,40)}
+function sendAlarms(){const j=JSON.stringify(alarmList());try{if(NATIVE&&!window.VardiyaAndroid)webkit.messageHandlers.vardiya.postMessage({cmd:'hatirlat',data:JSON.stringify(otRemind())});if(window.VardiyaAndroid&&VardiyaAndroid.alarms)VardiyaAndroid.alarms(j);else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'alarms',data:j})}catch(e){}}
 function testAlarm(){try{if(window.VardiyaAndroid&&VardiyaAndroid.test)VardiyaAndroid.test();else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'test'})}catch(e){}}
 function save(){S.u=Date.now();setTimeout(sendAlarms,0);try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(flush,700);render()}
 (async()=>{try{if(!window.claude)return;const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;

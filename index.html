@@ -42,7 +42,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
 .tabs button{flex:1 1 auto;font-weight:600;padding:0 8px}@media(max-width:480px){.tabs{gap:4px}.tabs button{padding:0 6px;font-size:15px}}.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 </style>
-<header class="top"><h1>Vardiya Takvimi</h1><div class="row" style="align-items:center"><span class="mut" id="sync">Bu cihazda kayıtlı</span><button id="bgb">Arka plan</button></div></header>
+<header class="top"><h1>Vardiya Takvimi</h1><div class="row" style="align-items:center"><span class="mut" id="sync">Bu cihazda kayıtlı</span><button id="kdr" style="display:none">⌚ Saate</button><button id="bgb">Arka plan</button></div></header>
 <section class="today" id="today"></section>
 <style>
 #mola{margin:0 0 10px}.mb{width:100%;min-height:44px;font-weight:600;border-left:6px solid #7c4dbd}
@@ -181,6 +181,13 @@ function otRemind(){const out=[],now=Date.now();for(const k in S.ot){const L=S.o
  const h=L.reduce((a,e)=>a+(+e.h||0),0),nt=L.map(e=>e.n).filter(Boolean).join(', ');out.push({t,title:'Fazla mesai 3 gün sonra',body:nice(k)+' · '+fmt(h)+' saat'+(nt?' · '+nt:'')})}
  return out.sort((a,b)=>a.t-b.t).slice(0,40)}
 function sendAlarms(){const j=JSON.stringify(alarmList());try{if(NATIVE&&!window.VardiyaAndroid)webkit.messageHandlers.vardiya.postMessage({cmd:'hatirlat',data:JSON.stringify(otRemind())});if(window.VardiyaAndroid&&VardiyaAndroid.alarms)VardiyaAndroid.alarms(j);else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'alarms',data:j})}catch(e){}}
+// Kadran Atölyesi'ne gönder (iPhone, Araçlarım içinde): önümüzdeki 21 günün vardiyası ve fazla mesai günleri
+function kadranData(){const g={},fm=[],b=new Date();b.setHours(0,0,0,0);
+ for(let i=-1;i<=21;i++){const d=new Date(b.getFullYear(),b.getMonth(),b.getDate()+i),k=key(d);let t;
+  if(S.lv[k]&&LV[S.lv[k]])t=LV[S.lv[k]].n;else{const id=shiftOf(k),sh=SH(id);t=!sh?'—':id==='B'?'Tatil':sh.n}
+  if(otH(k)>0){fm.push(k);if(t!=='Fazla mesai')t+=' +FM'}g[k]=t}
+ return JSON.stringify({g,fm})}
+function kadranSend(){try{webkit.messageHandlers.vardiya.postMessage({cmd:'kadran',host:'vardiya',data:kadranData()})}catch(e){alert('Bu düğme Araçlarım uygulamasında çalışır.')}}
 function testAlarm(){try{if(window.VardiyaAndroid&&VardiyaAndroid.test)VardiyaAndroid.test();else if(NATIVE)webkit.messageHandlers.vardiya.postMessage({cmd:'test'})}catch(e){}}
 function save(){S.u=Date.now();setTimeout(sendAlarms,0);try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}clearTimeout(tm);tm=setTimeout(flush,700);render()}
 (async()=>{try{if(!window.claude)return;const[d,u]=await Promise.all([claude.use('db'),claude.use('user')]);if(!d||!u)return;const id=await u.id();if(!id)return;
@@ -364,6 +371,7 @@ function renderSet(){
  $('#pre').onchange=e=>{const v=e.target.value;if(!v)return;S.pattern=[...v].filter(c=>SH(c));save()};
  const num=(id,f,min)=>{$(id).onchange=e=>{const v=parseFloat(e.target.value);S[f]=isFinite(v)&&v>=min?v:min;save()}};
  num('#wg','wage',0);num('#m1','m1',1);num('#m2','m2',1);num('#hk','hak',0);$('#dv').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))S.kal={n:v,d:TODAY};else S.kal=null;save()};
+ if(NATIVE&&!window.VardiyaAndroid){$('#kdr').style.display='';$('#kdr').onclick=kadranSend}
  $('#cp').onclick=async()=>{const t=$('#bk');try{if(window.VardiyaAndroid){VardiyaAndroid.copy(t.value);$('#bm').textContent='Kopyalandı.';return}if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.vardiya){webkit.messageHandlers.vardiya.postMessage({cmd:'copy',data:t.value});$('#bm').textContent='Kopyalandı.';return}await navigator.clipboard.writeText(t.value);$('#bm').textContent='Kopyalandı.'}catch(e){t.select();$('#bm').textContent='Metin seçildi; elle kopyala.'}};
  $('#rs').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.shifts))throw 0;S=norm(o);save();$('#bm').textContent='Yedek yüklendi.'}catch(e){$('#bm').textContent='Bu metin geçerli bir yedek değil.'}};
  $('#rz').onclick=()=>{if(!confirmReset){confirmReset=true;renderSet();return}confirmReset=false;S=fresh();save()}}

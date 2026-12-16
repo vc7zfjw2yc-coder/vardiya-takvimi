@@ -35,14 +35,15 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 <style>
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(32px,6vw,46px)}
+.inf{display:grid;justify-items:start}.inf .mut{line-height:1.3}#kln{min-height:24px;padding:0;border:0;background:none;font-size:13px;line-height:1.3;color:var(--mut)}#kln b{color:#0e9f8a;font-weight:700}
 .today{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:10px 0}.today:empty{display:none}#mola{margin-top:10px!important}
 .tc{border:0;text-align:left;border-radius:12px;padding:7px 12px;color:#fff;background:var(--c);display:grid;gap:0;align-content:center}
 .tc small{opacity:.85;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc b{font:700 19px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
-.tabs button{flex:1 1 auto;font-weight:600;padding:0 8px}@media(max-width:480px){.tabs{gap:4px}.tabs button{padding:0 6px;font-size:15px}}.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
+.tabs button{flex:1 1 auto;font-weight:600;padding:0 8px}@media(max-width:480px){.tabs{gap:4px}.tabs button{padding:0 4px;font-size:14px}}.tabs button[aria-selected=true]{background:var(--acc);color:var(--accInk);border-color:transparent}
 </style>
-<header class="top"><h1>Vardiya Takvimi</h1><div class="row" style="align-items:center"><span class="mut" id="sync">Bu cihazda kayıtlı</span><button id="kdr" style="display:none">⌚ Saate</button><button id="bgb">Arka plan</button></div></header>
+<header class="top"><h1>Vardiya Takvimi</h1><div class="row" style="align-items:center"><div class="inf"><span class="mut" id="sync">Bu cihazda kayıtlı</span><button id="kln" aria-label="İzin sekmesini aç"></button></div><button id="kdr" style="display:none">⌚ Saate</button><button id="bgb">Arka plan</button></div></header>
 <section class="today" id="today"></section>
 <style>
 #mola{margin:0 0 10px}.mb{width:100%;min-height:44px;font-weight:600;border-left:6px solid #7c4dbd}
@@ -51,7 +52,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 </style>
 <section id="mola" aria-live="polite"></section>
 <nav class="tabs" role="tablist">
-<button data-t="cal" aria-selected="true">Takvim</button><button data-t="ot" aria-selected="false">Fazla Mesai</button><button data-t="lv" aria-selected="false">İzin</button><button data-t="pay" aria-selected="false">Maaş</button><button data-t="set" aria-selected="false">Ayarlar</button>
+<button data-t="cal" aria-selected="true">Takvim</button><button data-t="ot" aria-selected="false">Fazla Mesai</button><button data-t="lv" aria-selected="false">İzin</button><button data-t="pay" aria-selected="false">Maaş</button><button data-t="sum" aria-selected="false">Özet</button><button data-t="set" aria-selected="false">Ayarlar</button>
 </nav>
 
 <style>
@@ -76,7 +77,6 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .ck{display:flex;gap:10px;align-items:center;color:var(--ink);font-size:16px;margin:4px 0}.ck input{width:22px;min-height:22px;flex:none}
 .wk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:6px 14px}.wkr{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:8px;color:var(--ink);font-size:16px;font-weight:600}.wkr select{border-left:8px solid var(--c)}
 .lvb{display:flex;width:100%;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;text-align:left;min-height:44px;padding:6px 14px;margin-bottom:12px;border:0;border-left:6px solid #0e9f8a;background:color-mix(in srgb,#0e9f8a 12%,var(--card));font-size:15px}.lvb b{font-weight:700;color:#0e9f8a;font-size:17px}.lvb .mut{font-size:14px}
-.sum{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 8px 1px;margin:12px 0 8px}.sl{display:block;font-size:12px;font-weight:600;color:var(--mut);margin:0 0 4px 2px}.sum .chips{margin-bottom:5px;gap:4px}.sum .chip{font-size:12px;padding:1px 7px;gap:4px}
 .dlist{display:grid;gap:6px}
 .dr{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 12px 8px 0;min-height:60px;border:1px solid var(--line);border-left:8px solid var(--c);background:color-mix(in srgb,var(--c) 10%,var(--card))}
 .dr.td{outline:3px solid var(--ink);outline-offset:-1px}
@@ -95,6 +95,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 <section id="v-ot" hidden></section>
 <section id="v-lv" hidden></section>
 <section id="v-pay" hidden></section>
+<section id="v-sum" hidden></section>
 <section id="v-set" hidden></section>
 </main>
 
@@ -219,11 +220,13 @@ function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(
  const lst=S.lview!=='grid';
  $('#v-cal').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="seg" role="group" aria-label="Görünüm"><button data-lview="list" aria-pressed="${lst}">Gün gün liste</button><button data-lview="grid" aria-pressed="${!lst}">Takvim tablosu</button></div>
- ${lst?`<div class="dlist">${rows}</div>`:`<div class="grid">${GUN.map(g=>`<span class="wd">${g}</span>`).join('')}${cells}</div><h3 class="sub">Renklerin anlamı</h3><div class="chips">${lg}</div>`}
- <div class="sum"><span class="sl">${AY[m]} özeti</span><div class="chips">${chips}</div></div>
- ${(()=>{const u=usedShow(y),l=leftAt(y);return `<button class="lvb" data-go="lv"><span>Yıllık izin: <b>${l===null?'—':l+' gün'}</b> kaldı</span><span class="mut">Kullanılan ${u} gün ›</span></button>`})()}
+ ${lst?`<div class="dlist">${rows}</div>`:`<div class="grid">${GUN.map(g=>`<span class="wd">${g}</span>`).join('')}${cells}</div>`}
  <p class="mut legend">Bir güne dokun: vardiyasını değiştir, fazla mesai ya da izin ekle.${lst?'':' Sağ üstteki siyah kutu o günkü fazla mesai saatidir.'}</p>`;
- if(lst&&!scrolled){scrolled=true;const t=document.querySelector('.dr.td');if(t)t.scrollIntoView({block:'center'})}}
+ $('#v-sum').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
+ <h3 class="sub">${AY[m]} özeti</h3><div class="chips">${chips}</div>
+ ${(()=>{const u=usedShow(y),l=leftAt(y);return `<button class="lvb" data-go="lv"><span>Yıllık izin: <b>${l===null?'—':l+' gün'}</b> kaldı</span><span class="mut">Kullanılan ${u} gün ›</span></button>`})()}
+ <h3 class="sub">Renklerin anlamı</h3><div class="chips">${lg}</div>`;
+ if(tab==='cal'&&lst&&!scrolled){scrolled=true;const t=document.querySelector('.dr.td');if(t)t.scrollIntoView({block:'center'})}}
 let scrolled=false;
 
 /* day sheet */
@@ -386,10 +389,12 @@ function renderMola(){const el=$('#mola'),m=S.mola&&S.mola.end>Date.now()?S.mola
 $('#mola').addEventListener('click',e=>{const b=e.target.closest('[data-mo]');if(!b)return;const a=b.dataset.mo;molaDone=false;
  if(a==='start')S.mola={end:Date.now()+S.molaMin*60000,min:S.molaMin};else if(a==='p5'&&S.mola)S.mola={...S.mola,end:S.mola.end+300000,min:(S.mola.min||S.molaMin)+5};else S.mola=null;save()});
 setInterval(()=>{if(!S.mola||!S.mola.end)return;const r=S.mola.end-Date.now();if(r<=0){S.mola=null;molaDone=true;beep();save()}else{const e=$('#mrem');if(e)e.textContent=fmtR(r)}},1000);
-function render(){applyBg();renderToday();renderMola();({cal:renderCal,ot:renderOt,lv:renderLv,pay:renderPay,set:renderSet})[tab]()}
+function renderKln(){const l=leftAt(+TODAY.slice(0,4));$('#kln').innerHTML=l===null?'':'Kalan izin: <b>'+fmt(l)+' gün</b>'}
+$('#kln').onclick=()=>{view=new Date();view.setDate(1);document.querySelector('[data-t=lv]').click()};
+function render(){applyBg();renderKln();renderToday();renderMola();({cal:renderCal,sum:renderCal,ot:renderOt,lv:renderLv,pay:renderPay,set:renderSet})[tab]()}
 $('#bgb').onclick=()=>{const ks=Object.keys(THEMES);S.bg=ks[(ks.indexOf(S.bg)+1)%ks.length];save();$('#sync').textContent='Arka plan: '+THEMES[S.bg].n};
 document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;
- document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['cal','ot','lv','pay','set'].forEach(t=>$('#v-'+t).hidden=t!==tab);render()};
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['cal','ot','lv','pay','sum','set'].forEach(t=>$('#v-'+t).hidden=t!==tab);render()};
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +b.dataset.mv,1);render()}
  else if(b.dataset.go){document.querySelector('[data-t='+b.dataset.go+']').click();window.scrollTo(0,0)}

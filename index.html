@@ -35,8 +35,8 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 <style>
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 .top h1{font-size:clamp(32px,6vw,46px)}
-.today{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:10px 0}
-.tc{border-radius:12px;padding:7px 12px;color:#fff;background:var(--c);display:grid;gap:0;align-content:center}
+.today{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;margin:10px 0}.today:empty{display:none}#mola{margin-top:10px!important}
+.tc{border:0;text-align:left;border-radius:12px;padding:7px 12px;color:#fff;background:var(--c);display:grid;gap:0;align-content:center}
 .tc small{opacity:.85;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tc b{font:700 19px/1.15 "Barlow Condensed",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tc span{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px}
@@ -195,10 +195,12 @@ function save(){S.u=Date.now();setTimeout(sendAlarms,0);try{localStorage.setItem
  if(sn.exists){const r=JSON.parse(JSON.stringify(sn.data()));if((r.u||0)>=(S.u||0)){S=norm(r);try{localStorage.setItem(LK,JSON.stringify(S))}catch(e){}render()}else flush()}else if(S.u)flush();
  setSync('Hesabına kaydediliyor')}catch(e){}})();
 
-/* today */
-function renderToday(){const t=new Date(),m=new Date();m.setDate(m.getDate()+1);
- $('#today').innerHTML=[['Bugün',key(t)],['Yarın',key(m)]].map(([l,k])=>{const L=S.lv[k]&&LV[S.lv[k]],sh=SH(shiftOf(k));const c=L?L.c:sh?sh.c:'#8c929b';
- const ot=otH(k);return `<div class="tc" style="--c:${esc(c)}"><small>${l} · ${esc(nice(k))}</small><b>${esc(L?L.n:sh?sh.n:'Tanımsız')}</b><span>${L?esc(sh?'Vardiya: '+sh.n:''):esc(hrs(sh))}${ot?' · +'+fmt(ot)+' sa mesai':''}</span></div>`}).join('')}
+/* yaklaşan fazla mesai (en yakın 2 gün); yoksa boş kalır */
+function renderToday(){const t=key(new Date()),tm=new Date();tm.setDate(tm.getDate()+1);const y=key(tm);
+ const ks=[...new Set([...Object.keys(S.ot).filter(k=>otH(k)>0),...Object.keys(S.over).filter(k=>S.over[k]==='F')])].filter(k=>k>=t).sort().slice(0,2);
+ $('#today').innerHTML=ks.map(k=>{const h=otH(k),F=S.over[k]==='F'?SH('F'):null;
+ return `<button class="tc" data-k="${esc(k)}" style="--c:#d63a3a"><small>${k===t?'Bugün · ':k===y?'Yarın · ':''}${esc(k===t||k===y?nice(k).split(' ').slice(0,2).join(' '):nice(k))}</small><b>Fazla mesai</b><span>${esc([h?fmt(h)+' saat':'',F&&F.a?hrs(F):''].filter(Boolean).join(' · '))}</span></button>`}).join('')}
+$('#today').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)};
 
 /* calendar */
 function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;

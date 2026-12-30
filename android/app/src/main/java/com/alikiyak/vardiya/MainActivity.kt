@@ -17,7 +17,7 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 
-// Vardiya Takvimi (Android) — Design: Ali Kıyak
+// Vardiya Takvimi (Android) — Yönetici: Ali Kıyak
 // İnternetsiz çalışır; kayıtlar telefonda saklanır.
 class MainActivity : Activity() {
     private lateinit var web: WebView

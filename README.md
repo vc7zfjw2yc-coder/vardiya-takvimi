@@ -11,4 +11,4 @@ Vardiya takvimi, fazla mesai ve yıllık izin takibi. İnternetsiz çalışır, 
 - **Android:** Actions → "Android APK derle" → en son çalışma → Artifacts → `VardiyaTakvimi-Android`
 - **iPhone:** Actions → "iPhone IPA derle" → Artifacts → `VardiyaTakvimi-iPhone` (ya da Codemagic) → Sideloadly ile kur
 
-Design: Ali Kıyak
+Yönetici: Ali Kıyak

@@ -14,7 +14,7 @@ import android.media.RingtoneManager
 import android.os.Build
 import org.json.JSONArray
 
-// Vardiya alarmları — Design: Ali Kıyak
+// Vardiya alarmları — Yönetici: Ali Kıyak
 object Alarmlar {
     const val KANAL = "vardiya_alarm_v1"
     private const val ERTELE_KOD = 999

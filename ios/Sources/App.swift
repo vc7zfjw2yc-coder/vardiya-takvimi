@@ -6,7 +6,7 @@ import SwiftUI
 import AlarmKit
 #endif
 
-// Vardiya Takvimi (iPhone) — Design: Ali Kıyak
+// Vardiya Takvimi (iPhone) — Yönetici: Ali Kıyak
 // İnternetsiz çalışır; kayıtlar telefonda saklanır.
 
 #if canImport(AlarmKit)

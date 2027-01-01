@@ -248,23 +248,25 @@ $('#today').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.data
 
 /* calendar */
 function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
- const cnt={},lvc={};let ot=0;let cells='',rows='';
+ const cnt={},lvc={},RTC='#d3264f';let ot=0,rtg=0;let cells='',rows='';
  for(let i=0;i<off;i++)cells+='<span></span>';
  for(let d=1;d<=days;d++){const k=key(new Date(y,m,d)),id=shiftOf(k),sh=SH(id),L=S.lv[k]&&LV[S.lv[k]],h=otH(k);ot+=h;
   if(L)lvc[S.lv[k]]=(lvc[S.lv[k]]||0)+1;else if(sh)cnt[id]=(cnt[id]||0)+1;
-  const c=L?L.c:sh?sh.c:'#8c929b';
-  const lab=L?L.s:sh?sh.s:'–',tm=!L&&sh&&sh.a?sh.a.slice(0,2)+'–'+sh.b.slice(0,2):'';
-  cells+=`<button class="c${L?' lv':''}${k===TODAY?' td':''}${S.over[k]?' ov':''}" data-k="${k}" style="--c:${esc(c)}" aria-label="${esc(nice(k)+', '+(L?L.n:sh?sh.n:''))}"><span class="n">${d}</span><b>${esc(lab)}</b><small>${esc(bayram(k)?'R. tatil':tm)}</small>${h?`<em>+${fmt(h)}s</em>`:''}</button>`;
-  rows+=`<button class="dr${k===TODAY?' td':''}" data-k="${k}" style="--c:${esc(c)}"><span class="dd"><b>${d}</b><small>${GUN[wd(k)]}</small></span><span class="di"><b>${esc(L?L.n:sh?sh.n:'Tanımsız')}</b><small>${esc(L?(sh?'Vardiya: '+sh.n:''):hrs(sh))}${S.da[k]&&S.da[k]!=='off'?' · Alarm '+esc(S.da[k]):''}${k===TODAY?' · Bugün':''}${bayram(k)?' · '+esc(bayram(k)):''}</small></span>${h?`<em>+${fmt(h)} sa mesai</em>`:''}</button>`}
+  const rc=bayram(k)&&rtCalisti(k)&&(k<=TODAY||S.rt[k]==='e'),kat=yarim(k)?'1,5×':'2×';if(rc)rtg++;
+  const c=rc?RTC:L?L.c:sh?sh.c:'#8c929b';
+  const lab=rc?'Mesai':L?L.s:sh?sh.s:'–',tm=!L&&sh&&sh.a?sh.a.slice(0,2)+'–'+sh.b.slice(0,2):'';
+  cells+=`<button class="c${L||rc?' lv':''}${k===TODAY?' td':''}${S.over[k]?' ov':''}" data-k="${k}" style="--c:${esc(c)}" aria-label="${esc(nice(k)+', '+(rc?'Resmi tatilde çalıştın':L?L.n:sh?sh.n:''))}"><span class="n">${d}</span><b>${esc(lab)}</b><small>${esc(bayram(k)?'R. tatil':tm)}</small>${h?`<em>+${fmt(h)}s</em>`:rc?`<em>${kat}</em>`:''}</button>`;
+  rows+=`<button class="dr${k===TODAY?' td':''}" data-k="${k}" style="--c:${esc(c)}"><span class="dd"><b>${d}</b><small>${GUN[wd(k)]}</small></span><span class="di"><b>${esc(rc?(k>TODAY?'Resmi tatilde çalışacaksın':'Resmi tatilde çalıştın'):L?L.n:sh?sh.n:'Tanımsız')}</b><small>${esc(L?(sh?'Vardiya: '+sh.n:''):hrs(sh))}${S.da[k]&&S.da[k]!=='off'?' · Alarm '+esc(S.da[k]):''}${k===TODAY?' · Bugün':''}${bayram(k)?' · '+esc(bayram(k)):''}</small></span>${h?`<em>+${fmt(h)} sa mesai</em>`:rc?`<em>${kat} ücret</em>`:''}</button>`}
  const chips=S.shifts.filter(s=>cnt[s.id]).map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i>${esc(s.id==='F'?'Fazla mesai günü':s.n)} <b>${cnt[s.id]} gün</b></span>`).join('')+
   Object.keys(lvc).map(t=>`<span class="chip" style="--c:${LV[t].c}"><i class="dot"></i>${LV[t].n} <b>${lvc[t]} gün</b></span>`).join('')+
+  (rtg?`<span class="chip" style="--c:${RTC}"><i class="dot"></i>Resmi tatilde çalışma <b>${rtg} gün</b></span>`:'')+
   (ot?`<span class="chip" style="--c:#d63a3a"><i class="dot"></i>Fazla mesai saati <b>${fmt(ot)} sa</b></span>`:'');
  const lg=S.shifts.map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i><b>${esc(s.s)}</b> = ${esc(s.n)}${s.a?' '+esc(s.a+'–'+s.b):''}</span>`).join('')+Object.values(LV).map(L=>`<span class="chip" style="--c:${L.c}"><i class="dot"></i><b>${L.s}</b> = ${L.n}</span>`).join('');
  const lst=S.lview!=='grid';
  $('#v-cal').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="seg" role="group" aria-label="Görünüm"><button data-lview="list" aria-pressed="${lst}">Gün gün liste</button><button data-lview="grid" aria-pressed="${!lst}">Takvim tablosu</button></div>
  ${lst?`<div class="dlist">${rows}</div>`:`<div class="grid">${GUN.map(g=>`<span class="wd">${g}</span>`).join('')}${cells}</div>`}
- <p class="mut legend">Bir güne dokun: vardiyasını değiştir, fazla mesai ya da izin ekle.${lst?'':' Sağ üstteki siyah kutu o günkü fazla mesai saatidir.'}</p>`;
+ <p class="mut legend">Bir güne dokun: vardiyasını değiştir, fazla mesai ya da izin ekle.${lst?'':' Sağ üstteki siyah kutu o günkü fazla mesai saatidir.'}${rtg?' Kırmızı gün: resmi tatilde çalıştın.':''}</p>`;
  $('#v-sum').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <h3 class="sub">${AY[m]} özeti</h3><div class="chips">${chips}</div>
  ${(()=>{const u=usedShow(y),l=leftAt(y);return `<button class="lvb" data-go="lv"><span>Yıllık izin: <b>${l===null?'—':l+' gün'}</b> kaldı</span><span class="mut">Kullanılan ${u} gün ›</span></button>`})()}
@@ -324,7 +326,7 @@ function rtPay(k){if(!bayram(k)||k>TODAY||!rtCalisti(k))return 0;const w=wageOf(
  if(h>0&&(id==='F'||id==='B'||h>=7.5))return Math.max(0,g-L.reduce((a,e)=>a+w*e.h*(e.t==='t'?S.m2:S.m1),0));return g}
 function rtSum(ym){const d=[];let pay=0;for(let i=1;i<=31;i++){const k=ym+'-'+String(i).padStart(2,'0');if(bayram(k)){const p=rtPay(k);pay+=p;d.push({k,p})}}return{pay,d}}
 function rtNot(R){if(!R.d.length)return'';const a=R.d.filter(x=>x.p>0),gel=R.d.filter(x=>x.k>TODAY),g=l=>l.map(x=>+x.k.slice(8)).join(', ')+' '+AY[+R.d[0].k.slice(5,7)-1];
- if(a.length)return g(a)+' çalışman';if(gel.length)return g(gel)+': çalışırsan eklenir';return R.d.some(x=>rtCalisti(x.k))?'O gün fazla mesai olarak yazılı, yukarıda sayıldı':g(R.d)+': çalışma yok'}
+ if(a.length)return g(a)+' çalışman';if(gel.length)return g(gel)+': çalışırsan eklenir';return R.d.some(x=>rtCalisti(x.k))&&!wageOf(R.d[0].k.slice(0,7))?'Net maaş girilmedi':R.d.some(x=>rtCalisti(x.k))?'O gün fazla mesai olarak yazılı, yukarıda sayıldı':g(R.d)+': çalışma yok'}
 function payTotal(ym){const P=getPay(ym)||{},o=otSum(ym).pay+rtSum(ym).pay;return PF.reduce((a,[f])=>a+(+P[f]||0),0)+o}
 function renderPay(){const y=view.getFullYear(),m=view.getMonth(),ym=y+'-'+String(m+1).padStart(2,'0'),P=getPay(ym)||{},own=!!S.pay[ym],O=otSum(ym),tot=payTotal(ym),W=wageOf(ym),oto=S.fmOto&&+P.net>0,RT=rtSum(ym);
  const src=!own&&getPay(ym)?Object.keys(S.pay).filter(k=>k<ym).sort().pop():null,curYm=TODAY.slice(0,7);

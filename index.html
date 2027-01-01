@@ -184,7 +184,7 @@ const THEMES={cam:{n:'Apple cam'},auto:{n:'Telefona göre'},acik:{n:'Açık',v:[
 const VARS=['--bg','--card','--ink','--mut','--line','--acc','--accInk'];
 function applyBg(){document.documentElement.toggleAttribute('data-cam',S.bg==='cam');const r=document.documentElement.style,t=THEMES[S.bg];if(!t||!t.v){VARS.forEach(v=>r.removeProperty(v));r.colorScheme='';return}VARS.forEach((v,i)=>r.setProperty(v,t.v[i]));r.colorScheme=t.d?'dark':'light'}
 const fresh=()=>({shifts:[{id:'S',n:'Sabah',s:'Sabah',a:'08:00',b:'16:00',c:'#e09a0c'},{id:'A',n:'Akşam',s:'Akşam',a:'16:00',b:'00:00',c:'#e0582f'},{id:'G',n:'Gece',s:'Gece',a:'00:00',b:'08:00',c:'#3a4fb8'},{id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'}],
- pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'cam',camG:0,mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},alarm2:{on:false,time:'17:59',label:'2. alarm'},da:{},pay:{},mola:null,molaMin:30,wage:0,m1:1.5,m2:2,u:0});
+ pattern:['S','S','A','A','G','G','B','B'],ht:[],lview:'list',bg:'cam',camG:0,mode:'cycle',week:{},pStart:TODAY,over:{},ot:{},lv:{},hak:14,dev:0,kal:null,carry:true,alarm:{on:false,min:15},alarm2:{on:false,time:'17:59',label:'2. alarm'},da:{},pay:{},mola:null,molaMin:30,wage:0,fmOto:true,m1:1.5,m2:2,u:0});
 const norm=o=>{const f=fresh();o=o&&typeof o==='object'?o:{};for(const k in f)if(o[k]===undefined||typeof o[k]!==typeof f[k]||Array.isArray(f[k])!==Array.isArray(o[k]))o[k]=f[k];if(!o.shifts.find(x=>x&&x.id==='B'))o.shifts.push({id:'B',n:'Hafta tatili',s:'HT',a:'',b:'',c:'#2f9e57'});if(!o.shifts.find(x=>x&&x.id==='F'))o.shifts.push({id:'F',n:'Fazla mesai',s:'FM',a:'08:00',b:'16:00',c:'#d63a3a'});if(!THEMES[o.bg])o.bg='auto';if(!o.camG){o.camG=1;o.bg='cam'}for(const x of o.shifts){if(x.id==='F'&&x.s==='Fazla')x.s='FM';if(x.id==='B'&&x.s==='Tatil')x.s='HT'}const B=o.shifts.find(x=>x.id==='B');if(B&&B.n==='Boş gün'){B.n='Hafta tatili';B.s='HT';B.c='#2f9e57'}for(const x of o.shifts){if(x.s==='S'&&x.id==='S')x.s='Sabah';if(x.s==='A'&&x.id==='A')x.s='Akşam';if(x.s==='G'&&x.id==='G')x.s='Gece';if(x.s==='—')x.s='HT'}return o};
 let S;try{S=norm(JSON.parse(localStorage.getItem(LK)))}catch(e){S=fresh()}
 let view=new Date();view.setDate(1);let tab='cal';
@@ -201,6 +201,7 @@ function carryIn(Y){if(!hasKal())return Y<=ilkYil()?S.dev:S.carry===false?0:left
 function usedShow(Y){const l=leftAt(Y);if(S.kal&&typeof S.kal.n==='number'&&+S.kal.d.slice(0,4)===Y&&l!==null)return Math.max(0,S.hak-l);return usedY(Y)}
 const otH=k=>(S.ot[k]||[]).reduce((a,e)=>a+(+e.h||0),0);
 const fmt=n=>(Math.round(n*100)/100).toLocaleString('tr-TR');
+const tl2=n=>n.toLocaleString('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:0,maximumFractionDigits:2});
 const tl=n=>n.toLocaleString('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:0});
 const hrs=sh=>sh&&sh.a?sh.a+'–'+sh.b:'Çalışma yok';
 
@@ -307,28 +308,31 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=null;ren
 /* overtime */
 const PF=[['net','Net maaş','#1d4f91'],['prim','Net prim','#7c4dbd'],['yemek','Net yemek parası','#e09a0c']];
 function getPay(ym){if(S.pay[ym])return S.pay[ym];let best=null;for(const k in S.pay)if(k<ym&&(!best||k>best))best=k;return best?S.pay[best]:null}
+// Saatlik ücret: o ayın net maaşı ÷ 30 gün ÷ 7,5 saat. Maaş yoksa ya da ayardan kapatıldıysa elle yazılan ücret
+function wageOf(ym){const n=S.fmOto?+(getPay(ym)||{}).net||0:0;return n>0?n/30/7.5:+S.wage||0}
 function payTotal(ym){const P=getPay(ym)||{},o=otSum(ym).pay;return PF.reduce((a,[f])=>a+(+P[f]||0),0)+o}
-function renderPay(){const y=view.getFullYear(),m=view.getMonth(),ym=y+'-'+String(m+1).padStart(2,'0'),P=getPay(ym)||{},own=!!S.pay[ym],O=otSum(ym),tot=payTotal(ym);
+function renderPay(){const y=view.getFullYear(),m=view.getMonth(),ym=y+'-'+String(m+1).padStart(2,'0'),P=getPay(ym)||{},own=!!S.pay[ym],O=otSum(ym),tot=payTotal(ym),W=wageOf(ym),oto=S.fmOto&&+P.net>0;
  const src=!own&&getPay(ym)?Object.keys(S.pay).filter(k=>k<ym).sort().pop():null,curYm=TODAY.slice(0,7);
  let yt=0;for(let i=1;i<=12;i++){const k=y+'-'+String(i).padStart(2,'0');if(k<=curYm||y<+curYm.slice(0,4))yt+=payTotal(k)}
- const rows=PF.map(([f,n,c])=>[n,+P[f]||0,c,'']).concat([['Fazla mesai ücreti',O.pay,'#d63a3a',S.wage?fmt(O.n+O.t)+' saat · otomatik':'Saatlik ücret girilmedi']]);
+ const rows=PF.map(([f,n,c])=>[n,+P[f]||0,c,'']).concat([['Fazla mesai ücreti',O.pay,'#d63a3a',W?fmt(O.n+O.t)+' saat · otomatik':'Saatlik ücret girilmedi']]);
  $('#v-pay').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="card" style="margin-bottom:12px"><span class="mut">${AY[m]} toplam net ele geçen</span><div class="big">${tl(tot)}</div>
  <div class="pays">${rows.map(([n,v,c,x])=>`<div class="pr"><span><i class="dot" style="--c:${c}"></i>${n}${x?`<small>${esc(x)}</small>`:''}</span><b>${tl(v)}</b><div class="pb"><i style="width:${tot>0?Math.max(0,v/tot*100):0}%;background:${c}"></i></div></div>`).join('')}</div></div>
  <form class="card stack2" id="payf" style="margin-bottom:12px" onsubmit="return false"><h3 class="sub" style="margin:0">${AY[m]} tutarları</h3>
  <div class="row">${PF.map(([f,n])=>`<label style="flex:1 1 150px">${n} (₺)<input type="number" min="0" step="0.01" inputmode="decimal" data-pf="${f}" value="${P[f]??''}" placeholder="0"></label>`).join('')}</div>
  <p class="mut" style="margin:0">${src?'Bu tutarlar '+AY[+src.slice(5)-1]+' '+src.slice(0,4)+' ayından geliyor. ':''}Girdiğin tutarlar sonraki aylara da geçer; bir ay farklıysa o ayı açıp değiştir.</p>
- <div class="row"><label style="flex:1 1 180px">Fazla mesai saatlik ücreti (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="pwg" value="${S.wage||''}" placeholder="0"></label><span class="mut" style="flex:2 1 200px;align-self:center">Fazla mesai ücreti = saat × ücret × ${fmt(S.m1)} (tatilde × ${fmt(S.m2)}). Fazla Mesai sekmesine eklediğin her saat buraya kendiliğinden yansır.</span></div></form>
+ ${oto?`<style>.fmh small{padding-left:0!important}</style><div class="pays fmh" style="margin-top:0"><div class="pr"><span>Saatlik ücret<small>${tl2(+P.net)} ÷ 30 gün ÷ 7,5 saat</small></span><b>${tl2(W)}</b></div><div class="pr"><span>Fazla mesai saati<small>saatlik ücret × ${fmt(S.m1)}</small></span><b>${tl2(W*S.m1)}</b></div>${S.m2!==S.m1?`<div class="pr"><span>Tatilde mesai saati<small>saatlik ücret × ${fmt(S.m2)}</small></span><b>${tl2(W*S.m2)}</b></div>`:''}</div>
+ <p class="mut" style="margin:0">Net maaşından kendiliğinden hesaplanır. Fazla Mesai sekmesine eklediğin her saat buraya yansır. Ücreti elle yazmak için Ayarlar › Ücret ve izin.</p>`:`<label>Fazla mesai saatlik ücreti (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="pwg" value="${S.wage||''}" placeholder="0"></label><p class="mut" style="margin:0">Fazla mesai ücreti = saat × ücret × ${fmt(S.m1)} (tatilde × ${fmt(S.m2)}).${S.fmOto?' Net maaşı yazarsan saatlik ücret kendiliğinden hesaplanır.':''}</p>`}</form>
  <div class="card"><span class="mut">${y} yılı toplamı${y==+curYm.slice(0,4)?' (bu aya kadar)':''}</span><div class="big" style="font-size:clamp(30px,6vw,44px)">${tl(yt)}</div></div>`;
  $('#v-pay').querySelectorAll('[data-pf]').forEach(el=>el.onchange=()=>{const v=parseFloat(el.value);S.pay[ym]={...(getPay(ym)||{}),[el.dataset.pf]:isFinite(v)&&v>=0?v:0};save()});
- $('#pwg').onchange=e=>{const v=parseFloat(e.target.value);S.wage=isFinite(v)&&v>=0?v:0;save()}}
-function otSum(pre){let n=0,t=0;for(const k in S.ot)if(k.startsWith(pre))for(const e of S.ot[k])e.t==='t'?t+=+e.h:n+=+e.h;return{n,t,pay:S.wage*(n*S.m1+t*S.m2)}}
-function renderOt(){const y=view.getFullYear(),m=view.getMonth(),pre=y+'-'+String(m+1).padStart(2,'0'),M=otSum(pre),Y=otSum(y+'-');
+ if($('#pwg'))$('#pwg').onchange=e=>{const v=parseFloat(e.target.value);S.wage=isFinite(v)&&v>=0?v:0;save()}}
+function otSum(pre){let n=0,t=0,pay=0;for(const k in S.ot)if(k.startsWith(pre)){const w=wageOf(k.slice(0,7));for(const e of S.ot[k]){if(e.t==='t')t+=+e.h;else n+=+e.h;pay+=w*e.h*(e.t==='t'?S.m2:S.m1)}}return{n,t,pay}}
+function renderOt(){const y=view.getFullYear(),m=view.getMonth(),pre=y+'-'+String(m+1).padStart(2,'0'),M=otSum(pre),Y=otSum(y+'-'),W=wageOf(pre);
  const ks=Object.keys(S.ot).filter(k=>k.startsWith(pre)).sort();
  $('#v-ot').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="stats"><div class="card"><span class="mut">Bu ay toplam</span><div class="big">${fmt(M.n+M.t)} sa</div><span class="mut">Normal ${fmt(M.n)} · Tatil ${fmt(M.t)}</span></div>
- <div class="card"><span class="mut">Tahmini mesai ücreti</span><div class="big">${S.wage?tl(M.pay):'—'}</div><span class="mut">${S.wage?'Saatlik '+tl(S.wage)+' üzerinden':'Ayarlar’dan saatlik ücret gir'}</span></div>
- <div class="card"><span class="mut">${y} yılı toplam</span><div class="big">${fmt(Y.n+Y.t)} sa</div><span class="mut">${S.wage?tl(Y.pay):''}</span></div></div>
+ <div class="card"><span class="mut">Tahmini mesai ücreti</span><div class="big">${W?tl(M.pay):'—'}</div><span class="mut">${W?'Saatlik '+tl2(W)+' üzerinden':'Maaş sekmesine net maaşını yaz'}</span></div>
+ <div class="card"><span class="mut">${y} yılı toplam</span><div class="big">${fmt(Y.n+Y.t)} sa</div><span class="mut">${Y.pay?tl(Y.pay):''}</span></div></div>
  <form id="qf" class="card row" style="margin-bottom:12px"><label style="flex:1 1 150px">Tarih<input id="qd" type="date" required value="${TODAY}"></label><label style="flex:1 1 80px">Saat<input id="qh" type="number" min="0.25" step="0.25" inputmode="decimal" required value="2"></label>
  <label style="flex:1 1 120px">Tür<select id="qt"><option value="n">Normal gün</option><option value="t">Tatil / bayram</option></select></label><label style="flex:2 1 150px">Not<input id="qn" maxlength="80" placeholder="İsteğe bağlı"></label><button class="pri" style="flex:1 1 140px">Fazla mesai ekle</button></form>
  ${ks.length?`<ul class="list">${ks.map(k=>`<li><div><b>${esc(nice(k))} · ${fmt(otH(k))} saat</b><span class="mut">${(S.ot[k]).map(e=>(e.t==='t'?'Tatil ':'')+fmt(+e.h)+' sa'+(e.n?' – '+esc(e.n):'')).join(' · ')}</span></div><button data-k="${k}">Düzenle</button></li>`).join('')}</ul>`:'<p class="mut">Bu ay fazla mesai kaydı yok.</p>'}`;
@@ -390,7 +394,8 @@ function renderSet(){
  <p style="margin:8px 0 0;font-weight:600">${(()=>{const a=alarmList()[0];if(!S.alarm.on)return 'Alarm kapalı.';if(!a)return 'Önümüzdeki günlerde çalışma saati olan gün yok.';const d=new Date(a.t);return 'Sonraki alarm: '+esc(nice(key(d)))+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')+' ('+esc(a.title)+')'})()}</p>
  <p class="mut" style="margin:4px 0 0">${NATIVE?'Alarmlar 1 ay ileriye kurulur; uygulamayı ayda bir açman yeterli.':'Alarm yalnızca telefona kurulan uygulamada (APK / IPA) çalar; bu web sayfası kapalıyken alarm çalamaz.'}</p></div>
  <div class="card"><h2 style="font-size:28px;margin-bottom:10px">Ücret ve izin</h2><div class="row">
- <label style="flex:1 1 140px">Fazla mesai saatlik ücreti (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="wg" value="${S.wage||''}" placeholder="0"></label>
+ <label class="ck" style="flex:1 1 100%"><input type="checkbox" id="fmo" ${S.fmOto?'checked':''}> Saatlik ücreti net maaştan hesapla (maaş ÷ 30 ÷ 7,5)</label>
+ <label style="flex:1 1 140px${S.fmOto?';display:none':''}">Saatlik ücret (₺)<input type="number" min="0" step="0.01" inputmode="decimal" id="wg" value="${S.wage||''}" placeholder="0"></label>
  <label style="flex:1 1 110px">Normal mesai çarpanı<input type="number" min="1" step="0.05" id="m1" value="${S.m1}"></label>
  <label style="flex:1 1 110px">Tatil mesai çarpanı<input type="number" min="1" step="0.05" id="m2" value="${S.m2}"></label>
  <label style="flex:1 1 110px">Yıllık hak ediş (gün)<input type="number" min="0" step="1" id="hk" value="${S.hak}"></label>
@@ -419,7 +424,7 @@ function renderSet(){
  $('#pst').onchange=e=>{if(e.target.value){S.pStart=e.target.value;save()}};
  $('#pre').onchange=e=>{const v=e.target.value;if(!v)return;S.pattern=[...v].filter(c=>SH(c));save()};
  const num=(id,f,min)=>{$(id).onchange=e=>{const v=parseFloat(e.target.value);S[f]=isFinite(v)&&v>=min?v:min;save()}};
- num('#wg','wage',0);num('#m1','m1',1);num('#m2','m2',1);num('#hk','hak',0);$('#dv').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))S.kal={n:v,d:TODAY};else S.kal=null;save()};
+ num('#wg','wage',0);$('#fmo').onchange=e=>{S.fmOto=e.target.checked;save()};num('#m1','m1',1);num('#m2','m2',1);num('#hk','hak',0);$('#dv').onchange=e=>{const v=parseFloat(e.target.value);if(isFinite(v))S.kal={n:v,d:TODAY};else S.kal=null;save()};
  if(NATIVE&&!window.VardiyaAndroid){$('#kdr').style.display='';$('#kdr').onclick=kadranSend}
  $('#cp').onclick=async()=>{const t=$('#bk');try{if(window.VardiyaAndroid){VardiyaAndroid.copy(t.value);$('#bm').textContent='Kopyalandı.';return}if(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.vardiya){webkit.messageHandlers.vardiya.postMessage({cmd:'copy',data:t.value});$('#bm').textContent='Kopyalandı.';return}await navigator.clipboard.writeText(t.value);$('#bm').textContent='Kopyalandı.'}catch(e){t.select();$('#bm').textContent='Metin seçildi; elle kopyala.'}};
  $('#rs').onclick=()=>{try{const o=JSON.parse($('#bk').value);if(!o||!Array.isArray(o.shifts))throw 0;S=norm(o);save();$('#bm').textContent='Yedek yüklendi.'}catch(e){$('#bm').textContent='Bu metin geçerli bir yedek değil.'}};

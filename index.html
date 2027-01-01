@@ -24,7 +24,7 @@ input,select,textarea{font-size:16px;min-height:44px;border:1px solid var(--line
 label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.mut{color:var(--mut);font-size:14px}
+.mut{color:var(--mut);font-size:14px}.rts{display:block;font-size:14px;font-weight:600;color:light-dark(#b81d43,#ff8fa8)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <script>
@@ -121,7 +121,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .list li{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:6px 6px 6px 12px}
 .list li div{display:grid}.x{min-height:40px;width:40px;padding:0;flex:none}
 .big{font:700 clamp(40px,8vw,64px)/1 -apple-system,system-ui,sans-serif}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.stats .big{font-size:clamp(32px,3.6vw,44px);margin:4px 0}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
 .meter{height:16px;border-radius:99px;background:var(--line);overflow:hidden;margin:10px 0 4px}.meter i{display:block;height:100%;background:#0e9f8a}
 .stack2{display:grid;gap:12px}
 .sh{display:grid;grid-template-columns:48px minmax(0,1.4fr) 64px minmax(0,1fr) minmax(0,1fr) 44px;gap:6px;align-items:end}
@@ -345,14 +345,17 @@ function renderPay(){const y=view.getFullYear(),m=view.getMonth(),ym=y+'-'+Strin
  if($('#pwg'))$('#pwg').onchange=e=>{const v=parseFloat(e.target.value);S.wage=isFinite(v)&&v>=0?v:0;save()}}
 function otSum(pre){let n=0,t=0,pay=0;for(const k in S.ot)if(k.startsWith(pre)){const w=wageOf(k.slice(0,7));for(const e of S.ot[k]){if(e.t==='t')t+=+e.h;else n+=+e.h;pay+=w*e.h*(e.t==='t'?S.m2:S.m1)}}return{n,t,pay}}
 function renderOt(){const y=view.getFullYear(),m=view.getMonth(),pre=y+'-'+String(m+1).padStart(2,'0'),M=otSum(pre),Y=otSum(y+'-'),W=wageOf(pre);
- const ks=Object.keys(S.ot).filter(k=>k.startsWith(pre)).sort();
+ const rg=[];for(let i=1;i<=31;i++){const k=pre+'-'+String(i).padStart(2,'0');if(bayram(k)&&rtCalisti(k)&&(k<=TODAY||S.rt[k]==='e'))rg.push(k)}
+ const ks=[...new Set([...Object.keys(S.ot).filter(k=>k.startsWith(pre)&&S.ot[k].length),...rg])].sort(),RP=rtSum(pre).pay;
+ const rtSat=k=>{const q=rtPay(k);return `<span class="rts">${esc(bayram(k))} · ${k>TODAY?'günü gelince eklenir':q>0?'çalıştın · +'+tl(q):W?'mesai olarak sayıldı':'net maaşını yaz'}</span>`};
  $('#v-ot').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="stats"><div class="card"><span class="mut">Bu ay toplam</span><div class="big">${fmt(M.n+M.t)} sa</div><span class="mut">Normal ${fmt(M.n)} · Tatil ${fmt(M.t)}</span></div>
  <div class="card"><span class="mut">Tahmini mesai ücreti</span><div class="big">${W?tl(M.pay):'—'}</div><span class="mut">${W?'Saatlik '+tl2(W)+' üzerinden':'Maaş sekmesine net maaşını yaz'}</span></div>
- <div class="card"><span class="mut">${y} yılı toplam</span><div class="big">${fmt(Y.n+Y.t)} sa</div><span class="mut">${Y.pay?tl(Y.pay):''}</span></div></div>
+ <div class="card"><span class="mut">${y} yılı toplam</span><div class="big">${fmt(Y.n+Y.t)} sa</div><span class="mut">${Y.pay?tl(Y.pay):''}</span></div>
+ ${rg.length?`<div class="card"><span class="mut">Resmi tatil ücreti</span><div class="big">${W?tl(RP):'—'}</div><span class="mut">${rg.length} gün çalıştın</span></div>`:''}</div>
  <form id="qf" class="card row" style="margin-bottom:12px"><label style="flex:1 1 150px">Tarih<input id="qd" type="date" required value="${TODAY}"></label><label style="flex:1 1 80px">Saat<input id="qh" type="number" min="0.25" step="0.25" inputmode="decimal" required value="2"></label>
  <label style="flex:1 1 120px">Tür<select id="qt"><option value="n">Normal gün</option><option value="t">Tatil / bayram</option></select></label><label style="flex:2 1 150px">Not<input id="qn" maxlength="80" placeholder="İsteğe bağlı"></label><button class="pri" style="flex:1 1 140px">Fazla mesai ekle</button></form>
- ${ks.length?`<ul class="list">${ks.map(k=>`<li><div><b>${esc(nice(k))} · ${fmt(otH(k))} saat</b><span class="mut">${(S.ot[k]).map(e=>(e.t==='t'?'Tatil ':'')+fmt(+e.h)+' sa'+(e.n?' – '+esc(e.n):'')).join(' · ')}</span></div><button data-k="${k}">Düzenle</button></li>`).join('')}</ul>`:'<p class="mut">Bu ay fazla mesai kaydı yok.</p>'}`;
+ ${ks.length?`<ul class="list">${ks.map(k=>`<li><div><b>${esc(nice(k))} · ${otH(k)?fmt(otH(k))+' saat':'Resmi tatil'}</b>${rg.includes(k)?rtSat(k):''}${otH(k)?`<span class="mut">${(S.ot[k]).map(e=>(e.t==='t'?'Tatil ':'')+fmt(+e.h)+' sa'+(e.n?' – '+esc(e.n):'')).join(' · ')}</span>`:''}</div><button data-k="${k}">Düzenle</button></li>`).join('')}</ul>`:'<p class="mut">Bu ay fazla mesai kaydı yok.</p>'}`;
  $('#qf').onsubmit=e=>{e.preventDefault();const k=$('#qd').value,h=parseFloat($('#qh').value);if(!k||!(h>0))return;(S.ot[k]=S.ot[k]||[]).push({h,t:$('#qt').value,n:$('#qn').value.trim()});const d=pk(k);view=new Date(d.getFullYear(),d.getMonth(),1);save()}}
 
 /* leave */

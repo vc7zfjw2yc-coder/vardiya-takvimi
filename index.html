@@ -99,6 +99,10 @@ label{display:grid;gap:4px;font-size:14px;color:var(--mut)}
 .c.td{outline:3px solid var(--ink);outline-offset:-1px}
 .c.ov::after{content:"";position:absolute;bottom:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--ink);opacity:.5}
 .legend{margin-top:10px}
+.tg{margin:0 0 12px}.tg span:first-child{display:grid;text-align:left;gap:1px}.tg small{font-size:14px;font-weight:400}
+.geri{background:none!important;border:0!important;box-shadow:none!important;color:light-dark(var(--acc),color-mix(in srgb,var(--acc) 55%,#fff));padding:0 4px;font-weight:600;min-height:40px}.tb{margin:2px 0 10px;font-size:24px}
+.tk{padding:2px 14px!important;margin-bottom:18px}.tt{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 0;background:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;text-align:left;color:var(--ink)}.tt+.tt{border-top:1px solid var(--line)!important}
+.td1{display:grid;justify-items:center;width:62px;flex:none}.td1 b{font-size:20px;line-height:1.15;color:light-dark(var(--c),color-mix(in srgb,var(--c) 58%,#fff));white-space:nowrap}.td1 small{font-size:12.5px;color:var(--mut)}.td2{display:grid;flex:1;min-width:0;gap:1px}.td2 b{font-size:16px;font-weight:600;line-height:1.25}.td2 small{font-size:13.5px;color:var(--mut)}.tt em{font-style:normal;font-size:13px;color:var(--mut);white-space:nowrap;flex:none}.tt.gc{opacity:.5}
 @media(max-width:520px){.c{height:58px;padding:3px 2px 3px 4px;border-top-width:4px}.c b{font-size:12.5px;text-overflow:clip}.grid{gap:3px}.c .n{font-size:12px}.c em{font-size:11px;top:2px;right:2px}}
 </style>
 <main>
@@ -247,7 +251,23 @@ function renderToday(){const t=key(new Date()),tm=new Date();tm.setDate(tm.getDa
 $('#today').onclick=e=>{const b=e.target.closest('[data-k]');if(b)openDay(b.dataset.k)};
 
 /* calendar */
-function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
+/* Resmi ve dini tatil günleri sayfası (Takvim'in içinde) */
+let tatilS=false,tatilY=0;
+const TT={'01-01':'Yılbaşı','04-23':'Ulusal Egemenlik ve Çocuk Bayramı','05-01':'Emek ve Dayanışma Günü','05-19':'Atatürk\'ü Anma, Gençlik ve Spor Bayramı','07-15':'Demokrasi ve Millî Birlik Günü','08-30':'Zafer Bayramı','10-28':'Cumhuriyet Bayramı arifesi','10-29':'Cumhuriyet Bayramı'};
+const GA=['Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi','Pazar'];
+function tatilListe(y){const res=Object.keys(TT).sort().map(a=>({k:y+'-'+a,n:TT[a],y:a==='10-28'})),b=[];
+ for(const ad of ['Ramazan','Kurban']){const g=Object.keys(DINI).filter(k=>k.startsWith(y+'-')&&DINI[k].startsWith(ad)).sort(),a=g.find(k=>/arife/.test(DINI[k])),d=g.filter(k=>k!==a);if(a)b.push({k:a,n:ad+' Bayramı arifesi',y:1});if(d.length)b.push({k:d[0],s:d[d.length-1],n:ad+' Bayramı',g:d.length})}
+ return{res,din:b.sort((p,q)=>p.k<q.k?-1:1),mub:Object.keys(MUB).filter(k=>k.startsWith(y+'-')).sort().map(k=>({k,n:MUB[k][0]}))}}
+const gunFark=k=>Math.round((Date.parse(k)-Date.parse(TODAY))/864e5);
+function sonrakiTatil(){const y=+TODAY.slice(0,4);for(const q of [y,y+1]){const L=tatilListe(q),x=[...L.res,...L.din].filter(o=>(o.s||o.k)>=TODAY).sort((a,b)=>a.k<b.k?-1:1)[0];if(x)return x}return null}
+const kalan=o=>{const f=gunFark(o.k);return f>0?f+' gün kaldı':(o.s||o.k)>=TODAY?'Bugün':'Geçti'};
+function tatilCiz(){const L=tatilListe(tatilY),sat=o=>{const d=+o.k.slice(8),m=+o.k.slice(5,7)-1,e=o.s||o.k;return `<button class="tt${e<TODAY?' gc':''}" data-k="${o.k}"><span class="td1"><b>${d}${o.s?'–'+ +o.s.slice(8):''}</b><small>${AY[m]}</small></span><span class="td2"><b>${esc(o.n)}</b><small>${GA[wd(o.k)]}${o.s?' – '+GA[wd(o.s)]+' · '+o.g+' gün':''}${o.y?' · yarım gün':''}</small></span><em>${kalan(o)}</em></button>`},
+  bol=(b,a,l,c)=>`<h3 class="sub">${b}</h3>${a?`<p class="mut" style="margin:-4px 0 8px">${a}</p>`:''}<div class="card tk" style="--c:${c}">${l.map(sat).join('')}</div>`;
+ $('#v-cal').innerHTML=`<button class="geri" data-tatil="0">‹ Takvim</button><h2 class="tb">Resmi ve dini tatil günleri</h2>
+ <div class="mh"><button data-ty="-1" aria-label="Önceki yıl"${tatilY<=2027?' disabled':''}>‹</button><h2>${tatilY}</h2><button data-ty="1" aria-label="Sonraki yıl">›</button></div>
+ ${bol('Resmi tatiller','',L.res,'#d3264f')}
+ ${L.din.length?bol('Dini bayramlar','Bunlar da resmi tatildir.',L.din,'#0e9f8a')+bol('Kandiller ve mübarek günler','Tatil değildir, bilgi içindir.',L.mub,'#7c5cff'):`<h3 class="sub">Dini günler</h3><div class="card mut">${tatilY} dini günlerini Diyanet henüz yayımlamadı. Yayımlanınca uygulamaya eklenir.</div>`}`}
+function renderCal(){if(tatilS&&tab==='cal')return tatilCiz();const y=view.getFullYear(),m=view.getMonth(),days=new Date(y,m+1,0).getDate(),off=(new Date(y,m,1).getDay()+6)%7;
  const cnt={},lvc={},RTC='#d3264f';let ot=0,rtg=0;let cells='',rows='';
  for(let i=0;i<off;i++)cells+='<span></span>';
  for(let d=1;d<=days;d++){const k=key(new Date(y,m,d)),id=shiftOf(k),sh=SH(id),L=S.lv[k]&&LV[S.lv[k]],h=otH(k);ot+=h;
@@ -255,8 +275,8 @@ function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(
   const rc=bayram(k)&&rtCalisti(k)&&(k<=TODAY||S.rt[k]==='e'),kat=yarim(k)?'1,5×':'2×';if(rc)rtg++;
   const c=rc?RTC:L?L.c:sh?sh.c:'#8c929b';
   const lab=rc?'Mesai':L?L.s:sh?sh.s:'–',tm=!L&&sh&&sh.a?sh.a.slice(0,2)+'–'+sh.b.slice(0,2):'';
-  cells+=`<button class="c${L||rc?' lv':''}${k===TODAY?' td':''}${S.over[k]?' ov':''}" data-k="${k}" style="--c:${esc(c)}" aria-label="${esc(nice(k)+', '+(rc?'Resmi tatilde çalıştın':L?L.n:sh?sh.n:''))}"><span class="n">${d}</span><b>${esc(lab)}</b><small>${esc(bayram(k)?'R. tatil':tm)}</small>${h?`<em>+${fmt(h)}s</em>`:rc?`<em>${kat}</em>`:''}</button>`;
-  rows+=`<button class="dr${k===TODAY?' td':''}" data-k="${k}" style="--c:${esc(c)}"><span class="dd"><b>${d}</b><small>${GUN[wd(k)]}</small></span><span class="di"><b>${esc(rc?(k>TODAY?'Resmi tatilde çalışacaksın':'Resmi tatilde çalıştın'):L?L.n:sh?sh.n:'Tanımsız')}</b><small>${esc(L?(sh?'Vardiya: '+sh.n:''):hrs(sh))}${S.da[k]&&S.da[k]!=='off'?' · Alarm '+esc(S.da[k]):''}${k===TODAY?' · Bugün':''}${bayram(k)?' · '+esc(bayram(k)):''}</small></span>${h?`<em>+${fmt(h)} sa mesai</em>`:rc?`<em>${kat} ücret</em>`:''}</button>`}
+  cells+=`<button class="c${L||rc?' lv':''}${k===TODAY?' td':''}${S.over[k]?' ov':''}" data-k="${k}" style="--c:${esc(c)}" aria-label="${esc(nice(k)+', '+(rc?'Resmi tatilde çalıştın':L?L.n:sh?sh.n:''))}"><span class="n">${d}</span><b>${esc(lab)}</b><small>${esc(bayram(k)?'R. tatil':MUB[k]?MUB[k][1]:tm)}</small>${h?`<em>+${fmt(h)}s</em>`:rc?`<em>${kat}</em>`:''}</button>`;
+  rows+=`<button class="dr${k===TODAY?' td':''}" data-k="${k}" style="--c:${esc(c)}"><span class="dd"><b>${d}</b><small>${GUN[wd(k)]}</small></span><span class="di"><b>${esc(rc?(k>TODAY?'Resmi tatilde çalışacaksın':'Resmi tatilde çalıştın'):L?L.n:sh?sh.n:'Tanımsız')}</b><small>${esc(L?(sh?'Vardiya: '+sh.n:''):hrs(sh))}${S.da[k]&&S.da[k]!=='off'?' · Alarm '+esc(S.da[k]):''}${k===TODAY?' · Bugün':''}${bayram(k)?' · '+esc(bayram(k)):''}${mub(k)?' · '+esc(mub(k)):''}</small></span>${h?`<em>+${fmt(h)} sa mesai</em>`:rc?`<em>${kat} ücret</em>`:''}</button>`}
  const chips=S.shifts.filter(s=>cnt[s.id]).map(s=>`<span class="chip" style="--c:${esc(s.c)}"><i class="dot"></i>${esc(s.id==='F'?'Fazla mesai günü':s.n)} <b>${cnt[s.id]} gün</b></span>`).join('')+
   Object.keys(lvc).map(t=>`<span class="chip" style="--c:${LV[t].c}"><i class="dot"></i>${LV[t].n} <b>${lvc[t]} gün</b></span>`).join('')+
   (rtg?`<span class="chip" style="--c:${RTC}"><i class="dot"></i>Resmi tatilde çalışma <b>${rtg} gün</b></span>`:'')+
@@ -265,6 +285,7 @@ function renderCal(){const y=view.getFullYear(),m=view.getMonth(),days=new Date(
  const lst=S.lview!=='grid';
  $('#v-cal').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
  <div class="seg" role="group" aria-label="Görünüm"><button data-lview="list" aria-pressed="${lst}">Gün gün liste</button><button data-lview="grid" aria-pressed="${!lst}">Takvim tablosu</button></div>
+ ${(()=>{const o=sonrakiTatil();return `<button class="lvb tg" data-tatil="1"><span><b>Resmi ve dini tatil günleri</b>${o?`<small class="mut">Sıradaki: ${esc(o.n)}, ${+o.k.slice(8)} ${AY[+o.k.slice(5,7)-1]}</small>`:''}</span><span class="mut">›</span></button>`})()}
  ${lst?`<div class="dlist">${rows}</div>`:`<div class="grid">${GUN.map(g=>`<span class="wd">${g}</span>`).join('')}${cells}</div>`}
  <p class="mut legend">Bir güne dokun: vardiyasını değiştir, fazla mesai ya da izin ekle.${lst?'':' Sağ üstteki siyah kutu o günkü fazla mesai saatidir.'}${rtg?' Kırmızı gün: resmi tatilde çalıştın.':''}</p>`;
  $('#v-sum').innerHTML=`<div class="mh"><button data-mv="-1" aria-label="Önceki ay">‹</button><h2>${AY[m]} ${y}</h2><button data-mv="1" aria-label="Sonraki ay">›</button></div>
@@ -285,6 +306,7 @@ function renderSheet(){const k=open;if(!k){$('#sheet').innerHTML='';return}
  ${(()=>{const da=S.da[k],au=autoAlarm(k),cu=da&&da!=='off'?da:'';return `<div><h4>Alarm</h4><div class="opts"><button data-da="" style="--c:#d97706" aria-pressed="${!da}">Otomatik ${au?'('+hm(au)+')':'(çalmaz)'}</button><button data-da="off" style="--c:#8c929b" aria-pressed="${da==='off'}">Bu gün kapalı</button></div>
  <div class="row" style="margin-top:8px"><label style="flex:1 1 150px">Bu gün için alarm saati<input type="time" id="dat" value="${esc(cu)}"></label><button id="dak" class="pri" style="flex:1 1 130px">Alarmı kur</button></div>
  <p class="mut" style="margin:6px 0 0">${da==='off'?'Bu gün alarm çalmayacak.':cu?'Bu gün '+esc(cu)+' saatinde alarm çalacak.':au?'Bu gün '+hm(au)+' saatinde otomatik alarm çalacak.':(S.alarm.on?'Bu gün otomatik alarm yok; istersen saat seçip kur.':'Otomatik alarm Ayarlar’da kapalı; bu güne saat seçip kurabilirsin.')}${da!=='off'&&S.alarm2.on&&isWork(k)?' '+esc(S.alarm2.label||'2. alarm')+': '+esc(S.alarm2.time)+'.':''}${NATIVE?'':' Alarm, telefona kurulan uygulamada çalar.'}</p></div>`})()}
+ ${mub(k)?`<p class="mut" style="margin:0"><b>${esc(mub(k))}</b> · resmi tatil değil</p>`:''}
  ${bayram(k)?`<div><h4>Resmi tatil · ${esc(bayram(k))}</h4><div class="opts"><button data-rt="e" style="--c:#0e9f8a" aria-pressed="${rtCalisti(k)}">${k>TODAY?'Çalışacağım':'Çalıştım'}</button><button data-rt="h" style="--c:#7a5b2e" aria-pressed="${S.lv[k]==='T'}">${k>TODAY?'Çalışmayacağım':'Çalışmadım'}</button></div>
  <p class="mut" style="margin:6px 0 0">Çalışırsan maaşına ${yarim(k)?'yarım':'bir'} günlük ücret eklenir${wageOf(k.slice(0,7))?' ('+tl2(wageOf(k.slice(0,7))*7.5*(yarim(k)?.5:1))+')':''}.</p></div>`:''}
  <div><h4>İzin</h4><div class="opts"><button data-lv="" style="--c:#8c929b" aria-pressed="${!S.lv[k]}">Yok</button>${Object.entries(LV).map(([t,L])=>`<button data-lv="${t}" style="--c:${L.c}" aria-pressed="${S.lv[k]===t}">${L.n}</button>`).join('')}</div></div>
@@ -305,7 +327,7 @@ $('#sheet').addEventListener('click',e=>{const t=e.target,k=open;if(!k)return;
  else if(b.id==='dak'){const v=$('#dat').value;if(/^\d\d:\d\d$/.test(v)){S.da[k]=v;save();renderSheet()}}
  else if(b.dataset.lv!==undefined){if(b.dataset.lv)S.lv[k]=b.dataset.lv;else delete S.lv[k];save();renderSheet()}
  else if(b.dataset.del!==undefined){S.ot[k].splice(+b.dataset.del,1);if(!S.ot[k].length)delete S.ot[k];save();renderSheet()}});
-window.vGeri=()=>{if(open){open=null;renderSheet();return true}if(tab!=='cal'){document.querySelector('[data-t=cal]').click();return true}return false};
+window.vGeri=()=>{if(open){open=null;renderSheet();return true}if(tatilS){tatilS=false;render();return true}if(tab!=='cal'){document.querySelector('[data-t=cal]').click();return true}return false};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&open){open=null;renderSheet()}});
 
 /* overtime */
@@ -317,6 +339,9 @@ function wageOf(ym){const n=S.fmOto?+(getPay(ym)||{}).net||0:0;return n>0?n/30/7
    Dini bayramlar Diyanet takviminden; yeni yılın tarihleri DINI'ye eklenir. */
 const MILLI={'01-01':'Yılbaşı','04-23':'23 Nisan','05-01':'1 Mayıs','05-19':'19 Mayıs','07-15':'15 Temmuz','08-30':'30 Ağustos','10-28':'28 Ekim (yarım gün)','10-29':'29 Ekim'},
  DINI={'2027-03-08':'Ramazan Bayramı arifesi (yarım gün)','2027-03-09':'Ramazan Bayramı 1. gün','2027-03-10':'Ramazan Bayramı 2. gün','2027-03-11':'Ramazan Bayramı 3. gün','2027-05-15':'Kurban Bayramı arifesi (yarım gün)','2027-05-16':'Kurban Bayramı 1. gün','2027-05-17':'Kurban Bayramı 2. gün','2027-05-18':'Kurban Bayramı 3. gün','2027-05-19':'Kurban Bayramı 4. gün, 19 Mayıs'};
+/* Tatil olmayan mübarek günler (Diyanet 2027): [ad, tablodaki kısa ad]; yeni yılınki DINI ile birlikte eklenir */
+const MUB={'2027-01-04':['Miraç Kandili','Kandil'],'2027-01-22':['Berat Kandili','Kandil'],'2027-02-08':['Ramazan başlangıcı','Ramazan'],'2027-03-05':['Kadir Gecesi','Kadir G.'],'2027-06-06':['Hicri yılbaşı','Hicri yıl'],'2027-06-15':['Aşure Günü','Aşure'],'2027-08-13':['Mevlid Kandili','Kandil'],'2027-11-29':['Üç ayların başlangıcı','Üç aylar'],'2027-12-02':['Regaib Kandili','Kandil'],'2027-12-24':['Miraç Kandili','Kandil']};
+const mub=k=>MUB[k]?MUB[k][0]:'';
 const bayram=k=>k<'2027'?'':DINI[k]||MILLI[k.slice(5)]||'',yarim=k=>/yarım/.test(bayram(k));
 // O gün çalışıldı mı: elle söylendiyse o, yoksa vardiyadan
 function rtCalisti(k){if(S.lv[k])return false;if(S.rt[k]==='e'||otH(k)>0)return true;const id=shiftOf(k),h=SH(id);if(!h||id==='B'||!h.a)return false;if(!yarim(k))return true;
@@ -462,11 +487,13 @@ function renderKln(){const l=leftAt(+TODAY.slice(0,4));$('#kln').innerHTML=l===n
 $('#kln').onclick=()=>{view=new Date();view.setDate(1);document.querySelector('[data-t=lv]').click()};
 function render(){applyBg();renderKln();renderToday();renderMola();({cal:renderCal,sum:renderCal,ot:renderOt,lv:renderLv,pay:renderPay,set:renderSet})[tab]()}
 $('#bgb').onclick=()=>{const ks=Object.keys(THEMES);S.bg=ks[(ks.indexOf(S.bg)+1)%ks.length];save();$('#sync').textContent='Arka plan: '+THEMES[S.bg].n};
-document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;
+document.querySelector('.tabs').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;tab=b.dataset.t;tatilS=false;
  document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));['cal','ot','lv','pay','sum','set'].forEach(t=>$('#v-'+t).hidden=t!==tab);render()};
 document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.mv){view=new Date(view.getFullYear(),view.getMonth()+ +b.dataset.mv,1);render()}
  else if(b.dataset.go){document.querySelector('[data-t='+b.dataset.go+']').click();window.scrollTo(0,0)}
+ else if(b.dataset.tatil){tatilS=b.dataset.tatil==='1';tatilY=Math.max(2027,+TODAY.slice(0,4));if(!tatilS)scrolled=true;render();window.scrollTo(0,0)}
+ else if(b.dataset.ty){tatilY+=+b.dataset.ty;render()}
  else if(b.dataset.lview){S.lview=b.dataset.lview;save()}
  else if(b.dataset.yv){view=new Date(view.getFullYear()+ +b.dataset.yv,view.getMonth(),1);render()}
  else if(b.dataset.k&&!b.closest('#v-set'))openDay(b.dataset.k)});
